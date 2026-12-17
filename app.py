@@ -31,6 +31,7 @@ CONFIDENCE_THRESHOLD = 0.60
 STREAK_THRESHOLD = 2
 
 app = Flask(__name__)
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 
 
 class SharedMonitorState:

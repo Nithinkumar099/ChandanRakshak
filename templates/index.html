@@ -653,7 +653,8 @@
 
       let audioEnabled = false;
       let audioCtx = null;
-      let lastBeepTime = 0;
+      let activeSiren = null;
+      let lastAlertActive = false;
 
       const el = {
         connDot: document.getElementById("connDot"),
@@ -693,12 +694,21 @@
         btnAck: document.getElementById("btnAck"),
       };
 
-      function playAlarmBeep() {
-        if (!audioEnabled) return;
-        const nowMs = performance.now();
-        if (nowMs - lastBeepTime < 750) return;
-        lastBeepTime = nowMs;
+      function stopAlarmSiren() {
+        if (!activeSiren) return;
+        try {
+          activeSiren.osc.stop();
+          activeSiren.lfo.stop();
+          activeSiren.osc.disconnect();
+          activeSiren.lfo.disconnect();
+          activeSiren.lfoGain.disconnect();
+          activeSiren.filter.disconnect();
+          activeSiren.gain.disconnect();
+        } catch (_err) {}
+        activeSiren = null;
+      }
 
+      function playReadyBlip() {
         try {
           if (!audioCtx) {
             const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -710,18 +720,68 @@
           const t0 = audioCtx.currentTime;
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(880, t0);
-          osc.frequency.setValueAtTime(660, t0 + 0.11);
-
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, t0);
           gain.gain.setValueAtTime(0.001, t0);
-          gain.gain.exponentialRampToValueAtTime(0.14, t0 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
-
+          gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
           osc.start(t0);
-          osc.stop(t0 + 0.25);
+          osc.stop(t0 + 0.15);
+        } catch (_err) {}
+      }
+
+      function startAlarmSiren() {
+        if (!audioEnabled || activeSiren) return;
+
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+
+          const t0 = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const lfo = audioCtx.createOscillator();
+          const lfoGain = audioCtx.createGain();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+
+          // Continuous ambulance siren wail (550 Hz <-> 970 Hz @ 1.35 Hz)
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(760, t0);
+
+          lfo.type = "sine";
+          lfo.frequency.setValueAtTime(1.35, t0);
+          lfoGain.gain.setValueAtTime(210, t0);
+
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(2600, t0);
+          filter.Q.setValueAtTime(1.8, t0);
+
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.25, t0 + 0.04);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(t0);
+          lfo.start(t0);
+          activeSiren = {
+            osc: osc,
+            lfo: lfo,
+            lfoGain: lfoGain,
+            filter: filter,
+            gain: gain,
+          };
         } catch (_err) {
           // Ignore browser autoplay restrictions until user interacts
         }
@@ -737,7 +797,10 @@
           } catch (_err) {}
           el.btnAudio.classList.add("active");
           el.btnAudio.textContent = "Alarm Audio: ON";
+          if (lastAlertActive) startAlarmSiren();
+          else playReadyBlip();
         } else {
+          stopAlarmSiren();
           el.btnAudio.classList.remove("active");
           el.btnAudio.textContent = "Enable Alarm Audio";
         }
@@ -748,6 +811,7 @@
       });
 
       el.btnAck.addEventListener("click", function () {
+        stopAlarmSiren();
         fetch("/api/acknowledge", { method: "POST" }).catch(function () {});
       });
 
@@ -990,8 +1054,11 @@
         drawFft(data.fft_freqs || [], data.fft_power || [], data.sample_rate || 200);
         renderAlertLog(data.alert_log || []);
 
-        if (data.alert_active) {
-          playAlarmBeep();
+        lastAlertActive = Boolean(data.alert_active);
+        if (lastAlertActive && audioEnabled) {
+          startAlarmSiren();
+        } else {
+          stopAlarmSiren();
         }
       }
 
