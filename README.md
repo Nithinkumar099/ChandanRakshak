@@ -18,7 +18,8 @@ End-to-end prototype using an **Arduino Uno R3 (ATmega328P)** + **ADXL345 (GY-29
 3. **Real-Time Alert & Anti-Tamper Dashboard (Flask + Vanilla JS)**
    - Requires **2 consecutive non-`normal` windows** (~1.0s sustained cutting) with confidence `>= 0.60` to trigger `ALERT` (`MONITORING` on the 1st window).
    - **Anti-Tamper Tilt Detection**: Measures angular shift of the mean gravity vector relative to a calibrated baseline and triggers `TAMPER` if tilt exceeds **30°**.
-   - Works **100% offline** (zero external CDNs; uses HTML5 Canvas + Web Audio API).
+   - **10-Tree Plantation Map (`YIT Campus Plot — Thodar, Moodbidri`)**: Offline SVG map (`GET /api/trees`, calibrated at `cos(13.04°) ≈ 0.9742` with a dynamic `50 m` scale bar) centered on **Yenepoya Institute of Technology** (`GW-01`: `13.04473 N, 74.97776 E`), tracking live `TREE-001` (`13.04475 N, 74.97804 E`) alongside simulated plantation nodes `TREE-002`–`TREE-010` across Plots A–D.
+   - Works **100% offline** (zero external CDNs; uses HTML5 Canvas, inline SVG, and Web Audio API).
 
 ---
 

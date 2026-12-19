@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChandhanRakshak — Vibration-Based Smart Anti-Poaching System</title>
+  <style>
+    :root {
+      --bg-base: #0B1220;
+      --bg-elevated: #111A2E;
+      --bg-surface: #16223B;
+      --bg-subtle: #0E172A;
+      --bg-input: #0D1526;
+      --border: #22304D;
+      --border-strong: #32466F;
+      --text-main: #F1F5F9;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+
+      --emerald: #10B981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.42);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --amber-border: rgba(245, 158, 11, 0.45);
+      --orange: #F97316;
+      --orange-soft: rgba(249, 115, 22, 0.15);
+      --orange-border: rgba(249, 115, 22, 0.45);
+      --crimson: #EF4444;
+      --crimson-soft: rgba(239, 68, 68, 0.16);
+      --crimson-border: rgba(239, 68, 68, 0.5);
+      --teal: #14B8A6;
+      --gold: #EAB308;
+      --sky: #38BDF8;
+      --sky-soft: rgba(56, 189, 248, 0.14);
+      --sky-border: rgba(56, 189, 248, 0.42);
+      --slate-offline: #64748B;
+
+      --map-bg: #080E1A;
+      --map-grid: #17233B;
+      --map-link: #294066;
+      --map-halo: #080E1A;
+      --chart-bg: #09101E;
+      --chart-grid: #1A2844;
+      --chart-axis: #2E446E;
+      --chart-text: #94A3B8;
+      --shadow-card: 0 4px 20px rgba(2, 6, 23, 0.35);
+      --shadow-pop: 0 14px 36px rgba(2, 6, 23, 0.65);
+
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", Consolas, "Courier New", monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg-base: #F1F5F9;
+      --bg-elevated: #FFFFFF;
+      --bg-surface: #F8FAFC;
+      --bg-subtle: #F1F5F9;
+      --bg-input: #FFFFFF;
+      --border: #CBD5E1;
+      --border-strong: #94A3B8;
+      --text-main: #0F172A;
+      --text-secondary: #1E293B;
+      --text-muted: #475569;
+      --text-dim: #64748B;
+
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --emerald-border: rgba(5, 150, 105, 0.42);
+      --amber: #D97706;
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --amber-border: rgba(217, 119, 6, 0.45);
+      --orange: #EA580C;
+      --orange-soft: rgba(234, 88, 12, 0.13);
+      --orange-border: rgba(234, 88, 12, 0.45);
+      --crimson: #DC2626;
+      --crimson-soft: rgba(220, 38, 38, 0.12);
+      --crimson-border: rgba(220, 38, 38, 0.45);
+      --teal: #0D9488;
+      --gold: #CA8A04;
+      --sky: #0284C7;
+      --sky-soft: rgba(2, 132, 199, 0.11);
+      --sky-border: rgba(2, 132, 199, 0.4);
+      --slate-offline: #64748B;
+
+      --map-bg: #F8FAFC;
+      --map-grid: #E2E8F0;
+      --map-link: #94A3B8;
+      --map-halo: #FFFFFF;
+      --chart-bg: #F8FAFC;
+      --chart-grid: #E2E8F0;
+      --chart-axis: #94A3B8;
+      --chart-text: #475569;
+      --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --shadow-pop: 0 12px 30px rgba(15, 23, 42, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Slim Top Header */
+    .top-header {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      z-index: 20;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.2), rgba(234, 179, 8, 0.18));
+      border: 1px solid rgba(20, 184, 166, 0.45);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-accent {
+      color: var(--teal);
+    }
+
+    .brand-sub {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Global Status Pill */
+    .global-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 650;
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .global-status-pill:hover {
+      transform: translateY(-1px);
+    }
+
+    .global-status-pill.state-MONITORING {
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .global-status-pill.state-TAMPER {
+      border-color: var(--orange-border);
+      background: var(--orange-soft);
+      color: var(--orange);
+    }
+
+    .global-status-pill.state-ALERT {
+      border-color: var(--crimson-border);
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      animation: softPulse 1.4s infinite ease-in-out;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.28); }
+      50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* Header Right Controls */
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      position: relative;
+    }
+
+    button, .pill-btn {
+      font-family: var(--font-sans);
+      font-size: 0.81rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .conn-pill {
+      border-radius: 999px;
+      padding: 6px 12px;
+    }
+
+    .conn-pill.is-online {
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .conn-pill.is-waiting {
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .conn-pill.is-demo {
+      border-color: var(--sky-border);
+      background: var(--sky-soft);
+      color: var(--sky);
+    }
+
+    .conn-pill.is-offline {
+      border-color: var(--crimson-border);
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+
+    .sound-btn.is-on {
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    /* Connection Popover */
+    .conn-popover {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 340px;
+      max-width: calc(100vw - 36px);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: var(--shadow-pop);
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+
+    .conn-popover.open {
+      display: flex;
+    }
+
+    .pop-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--text-main);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pop-kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+
+    .pop-kv strong {
+      color: var(--text-main);
+      text-align: right;
+    }
+
+    .pop-tips {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pop-tips strong {
+      color: var(--text-main);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* 3-Card Summary Strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .summary-body {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .summary-label {
+      font-size: 0.75rem;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .summary-value {
+      font-size: 1.42rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .summary-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .alert-jump-chip {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--crimson-border);
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      cursor: pointer;
+    }
+
+    .alert-jump-chip.is-tamper {
+      border-color: var(--orange-border);
+      background: var(--orange-soft);
+      color: var(--orange);
+    }
+
+    .alert-jump-chip.is-monitoring {
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .mode-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn-primary-soft {
+      background: var(--sky-soft);
+      border-color: var(--sky-border);
+      color: var(--sky);
+    }
+
+    .btn-primary-soft:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    /* Main 2-Column Workspace (~60% Map / ~40% Inspector) */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .card-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Map Container & Overlay Filter Pills */
+    .map-stage {
+      position: relative;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--map-bg);
+      overflow: hidden;
+      flex: 1;
+      min-height: 390px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .map-toolbar-overlay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+      background: rgba(11, 18, 32, 0.78);
+      backdrop-filter: blur(6px);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    html[data-theme="light"] .filter-pills {
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .filter-pill {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 650;
+    }
+
+    .filter-pill.active {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-main);
+    }
+
+    .reset-focus-btn {
+      pointer-events: auto;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.76rem;
+      background: rgba(11, 18, 32, 0.82);
+    }
+
+    html[data-theme="light"] .reset-focus-btn {
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    .plantation-svg {
+      width: 100%;
+      height: 100%;
+      min-height: 390px;
+      display: block;
+      user-select: none;
+    }
+
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+
+    .svg-node.dimmed {
+      opacity: 0.2;
+    }
+
+    .svg-node-ring {
+      transition: r 0.2s ease, opacity 0.2s ease, stroke 0.2s ease;
+    }
+
+    .svg-node-core {
+      transition: fill 0.2s ease, r 0.18s ease;
+    }
+
+    .svg-link {
+      transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
+    }
+
+    @keyframes linkPulse {
+      0%, 100% { stroke-opacity: 0.95; }
+      50% { stroke-opacity: 0.35; }
+    }
+
+    .svg-link-alert {
+      animation: linkPulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes nodeRipple {
+      0% { r: 9; opacity: 0.88; }
+      100% { r: 27; opacity: 0; }
+    }
+
+    .svg-ripple {
+      animation: nodeRipple 1.25s infinite ease-out;
+    }
+
+    .map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 8px 11px;
+      box-shadow: var(--shadow-pop);
+      font-size: 0.77rem;
+      color: var(--text-main);
+      z-index: 12;
+      display: none;
+      min-width: 190px;
+      max-width: 240px;
+    }
+
+    .map-tooltip.visible {
+      display: block;
+    }
+
+    .map-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    /* Selected Tree Inspector Card */
+    .inspector-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .inspector-id-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tree-id-title {
+      font-family: var(--font-mono);
+      font-size: 1.24rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .stream-badge {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--sky-border);
+      background: var(--sky-soft);
+      color: var(--sky);
+    }
+
+    .stream-badge.is-sim {
+      border-color: var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+    }
+
+    .tree-species-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .verdict-box {
+      border-radius: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .verdict-box.state-MONITORING {
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+    }
+
+    .verdict-box.state-TAMPER {
+      border-color: var(--orange-border);
+      background: var(--orange-soft);
+    }
+
+    .verdict-box.state-ALERT {
+      border-color: var(--crimson-border);
+      background: var(--crimson-soft);
+    }
+
+    .verdict-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .verdict-badge {
+      font-size: 0.96rem;
+      font-weight: 750;
+      color: var(--emerald);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .state-MONITORING .verdict-badge { color: var(--amber); }
+    .state-TAMPER .verdict-badge { color: var(--orange); }
+    .state-ALERT .verdict-badge { color: var(--crimson); }
+
+    .verdict-conf-pct {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .conf-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.28);
+      overflow: hidden;
+    }
+
+    html[data-theme="light"] .conf-track {
+      background: rgba(15, 23, 42, 0.12);
+    }
+
+    .conf-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--emerald);
+      transition: width 0.25s ease, background-color 0.2s ease;
+    }
+
+    .state-MONITORING .conf-fill { background: var(--amber); }
+    .state-TAMPER .conf-fill { background: var(--orange); }
+    .state-ALERT .conf-fill { background: var(--crimson); }
+
+    .verdict-guidance {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .meta-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .meta-label {
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .meta-val-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 650;
+      color: var(--text-main);
+    }
+
+    .copy-btn {
+      padding: 2px 7px;
+      font-size: 0.71rem;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .copy-btn.copied {
+      border-color: var(--emerald-border);
+      color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .inspector-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ack {
+      background: var(--crimson-soft);
+      border-color: var(--crimson-border);
+      color: var(--crimson);
+      flex: 1;
+      justify-content: center;
+    }
+
+    .btn-ack:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .sim-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sim-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .sim-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .sim-btn {
+      justify-content: center;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+    }
+
+    .sim-hint {
+      font-size: 0.75rem;
+      color: var(--amber);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      border-radius: 7px;
+      padding: 6px 9px;
+      display: none;
+    }
+
+    .sim-hint.visible {
+      display: block;
+    }
+
+    /* Collapsible Technical Diagnostics Drawer */
+    .drawer-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .drawer-toggle {
+      width: 100%;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .drawer-toggle:hover:not(:disabled) {
+      background: var(--bg-surface);
+    }
+
+    .drawer-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .drawer-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .drawer-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .stat-chip strong {
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    .drawer-chevron {
+      transition: transform 0.2s ease;
+      color: var(--text-muted);
+    }
+
+    .drawer-card.open .drawer-chevron {
+      transform: rotate(180deg);
+    }
+
+    .drawer-body {
+      display: none;
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--border);
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .drawer-card.open .drawer-body {
+      display: flex;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .chart-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 650;
+      color: var(--text-main);
+    }
+
+    canvas {
+      width: 100%;
+      height: 195px;
+      display: block;
+      background: var(--chart-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    /* Recent Activity Feed */
+    .feed-table-wrap {
+      overflow-x: auto;
+      max-height: 250px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg-surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      z-index: 1;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .event-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--crimson-border);
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+
+    .event-badge.is-high {
+      border-color: var(--orange-border);
+      background: var(--orange-soft);
+      color: var(--orange);
+    }
+
+    .empty-feed {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 24px 12px;
+      font-size: 0.84rem;
+    }
+
+    .app-footer {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+      padding-top: 4px;
+    }
+
+    @media (max-width: 1080px) {
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 10px 12px 18px;
+      }
+      .meta-grid {
+        grid-template-columns: 1fr;
+      }
+      .sim-buttons {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. Slim Top Header Bar -->
+    <header class="top-header">
+      <div class="brand-block">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5V11.2C4 16.5 7.4 21.2 12 22.5C16.6 21.2 20 16.5 20 11.2V5.5L12 2Z" stroke="#14B8A6" stroke-width="1.8" fill="rgba(20,184,166,0.14)"/>
+            <path d="M12 7.2L8.4 12.2H11L9.2 15.6H14.8L13 12.2H15.6L12 7.2Z" fill="#EAB308"/>
+            <rect x="11.3" y="15.6" width="1.4" height="2.6" rx="0.6" fill="#EAB308"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">
+            <span>Chandhan<span class="brand-accent">Rakshak</span></span>
+          </div>
+          <div class="brand-sub">YIT Moodbidri · 10-Tree Vibration Monitor</div>
+        </div>
+      </div>
+
+      <button id="globalStatusPill" class="global-status-pill" type="button" title="Click to focus active tree">
+        <span class="status-dot"></span>
+        <span id="globalStatusText">All 10 Trees Safe</span>
+      </button>
+
+      <div class="header-controls">
+        <button id="connPillBtn" class="conn-pill is-waiting" type="button" aria-expanded="false" aria-controls="connPopover">
+          <span class="status-dot"></span>
+          <span id="connPillLabel">Connecting…</span>
+        </button>
+
+        <button id="btnSound" class="sound-btn" type="button" title="Toggle Web Audio threat alert chime">
+          <svg id="soundIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+          <span id="soundLabel">Sound: OFF</span>
+        </button>
+
+        <button id="btnTheme" type="button" title="Switch between Dark Command and Light Projector theme">
+          <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <span id="themeLabel">Light Mode</span>
+        </button>
+
+        <!-- Connection Details Popover -->
+        <div id="connPopover" class="conn-popover" role="dialog" aria-label="Sensor connection details">
+          <div class="pop-head">
+            <span>ChandhanRakshak Link Status</span>
+            <button id="btnClosePopover" type="button" style="padding:2px 8px;font-size:0.74rem;">Close</button>
+          </div>
+          <div class="pop-kv"><span>Operating Mode</span><strong id="popMode">--</strong></div>
+          <div class="pop-kv"><span>Hardware Link</span><strong id="popHwLink" class="mono">--</strong></div>
+          <div class="pop-kv"><span>AI Classifier</span><strong id="popClassifier">--</strong></div>
+          <div class="pop-kv"><span>Sampling Rate</span><strong id="popRate" class="mono">--</strong></div>
+          <div class="pop-tips">
+            <strong>Quick Hardware Tips</strong>
+            <span>• Confirm Arduino power bank / USB cable is ON and green LED blinks steadily.</span>
+            <span>• In Bluetooth mode, check paired <span class="mono">ChandanRakshak-T1</span> outgoing COM port (<span class="mono">57600</span> baud).</span>
+            <span>• Close Arduino IDE Serial Monitor so the COM port is not locked.</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. 3-Card Summary Strip -->
+    <section class="summary-strip">
+      <div class="summary-card">
+        <div class="summary-body">
+          <span class="summary-label">Fleet Health</span>
+          <div class="summary-value" id="fleetOnlineVal">10 / 10 Online</div>
+          <div class="summary-sub" id="fleetBreakdownVal">Initializing nodes…</div>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-body">
+          <span class="summary-label">Active Alerts</span>
+          <div class="summary-value">
+            <span id="activeAlertCount">0</span>
+            <span id="alertJumpWrap"></span>
+          </div>
+          <div class="summary-sub" id="activeAlertSub">All monitored trees are within ambient baseline.</div>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-body">
+          <span class="summary-label">Operating Mode &amp; Controls</span>
+          <div class="summary-value" id="opModeVal" style="font-size:1.14rem;">--</div>
+          <div class="summary-sub" id="opCycleSub">Checking cycle status…</div>
+        </div>
+        <div class="mode-actions">
+          <button id="btnCycleToggle" class="btn-primary-soft" type="button">Pause</button>
+          <button id="btnCycleNext" type="button">Next Tree ▸</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Main 2-Column Workspace -->
+    <main class="workspace-grid">
+      <!-- Left (~60%): Offline SVG Plantation Map -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-title">YIT Plantation Map</h2>
+            <span class="card-sub" id="mapPlotSubtitle">YIT Campus Plot — Thodar, Moodbidri · Gateway GW-01</span>
+          </div>
+          <span class="card-sub mono" id="mapCenterReadout">13.04475 N, 74.97804 E</span>
+        </div>
+
+        <div class="map-stage" id="mapStage">
+          <div class="map-toolbar-overlay">
+            <div class="filter-pills" role="group" aria-label="Map node filters">
+              <button class="filter-pill active" data-filter="all" id="filterAll" type="button">All (10)</button>
+              <button class="filter-pill" data-filter="alerts" id="filterAlerts" type="button">Alerts (0)</button>
+              <button class="filter-pill" data-filter="hw" id="filterHw" type="button">Live HW</button>
+            </div>
+            <button id="btnResetFocus" class="reset-focus-btn" type="button">Reset Focus</button>
+          </div>
+
+          <svg id="plantationMap" class="plantation-svg" viewBox="0 0 680 400" role="img" aria-label="Interactive 10-Tree Plantation Map at YIT Moodbidri"></svg>
+
+          <div id="mapTooltip" class="map-tooltip" role="status"></div>
+        </div>
+
+        <div class="map-legend">
+          <div class="legend-items">
+            <span class="legend-item"><span class="legend-dot" style="background: var(--sky);"></span>GW-01 Gateway</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--emerald);"></span>Safe</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--amber);"></span>Verifying / Sawing</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--orange);"></span>Tamper</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--crimson);"></span>Critical Alert</span>
+          </div>
+          <span class="mono" style="font-size:0.74rem;">cos(13.04°) aspect corrected</span>
+        </div>
+      </section>
+
+      <!-- Right (~40%): Selected Tree Inspector Card -->
+      <section class="card">
+        <div class="inspector-top">
+          <div>
+            <div class="inspector-id-row">
+              <span class="tree-id-title" id="inspTreeId">{{ tree.tree_id }}</span>
+              <span class="stream-badge" id="inspStreamBadge">SIM</span>
+              <span class="stat-chip" id="inspPlotChip">{{ tree.plot }}</span>
+            </div>
+            <div class="tree-species-sub" id="inspSpecies">{{ tree.species }}</div>
+          </div>
+        </div>
+
+        <div class="verdict-box" id="verdictBox">
+          <div class="verdict-header">
+            <span class="verdict-badge" id="verdictBadge">Normal — Ambient Noise</span>
+            <span class="verdict-conf-pct" id="verdictConfPct">100.0%</span>
+          </div>
+          <div class="conf-track">
+            <div class="conf-fill" id="verdictConfBar" style="width: 100%;"></div>
+          </div>
+          <div class="verdict-guidance" id="verdictGuidance">
+            Ambient wind sway within normal limits. No intervention needed.
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">GPS Coordinates</span>
+            <div class="meta-val-row">
+              <span class="mono" id="inspGps" style="overflow:hidden;text-overflow:ellipsis;">{{ tree.gps }}</span>
+              <button id="btnCopyGps" class="copy-btn" type="button">Copy</button>
+            </div>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Last Updated</span>
+            <div class="meta-val-row">
+              <span class="mono" id="inspUpdated">--:--:--</span>
+              <span id="inspStateTag" style="font-size:0.73rem;color:var(--text-muted);">LIVE</span>
+            </div>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Sample Rate</span>
+            <div class="meta-val-row">
+              <span class="mono" id="inspRate">~200 Hz</span>
+              <span style="font-size:0.73rem;color:var(--text-muted);" id="inspTargetRate">/ 200 Hz</span>
+            </div>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Tilt Shift</span>
+            <div class="meta-val-row">
+              <span class="mono" id="inspTilt">0.0°</span>
+              <button id="btnCalibrate" class="copy-btn" type="button" title="Lock current gravity baseline">Calibrate</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="inspector-actions">
+          <div class="action-row">
+            <button id="btnAck" class="btn-ack" type="button" disabled>Acknowledge Alert</button>
+          </div>
+
+          <div class="sim-group">
+            <div class="sim-header">
+              <span><strong>Simulate Test</strong> (Virtual Node Validation)</span>
+              <span class="mono" id="simTargetLabel">TREE-001</span>
+            </div>
+            <div class="sim-buttons">
+              <button id="btnSimNormal" class="sim-btn" type="button">Normal</button>
+              <button id="btnSimSaw" class="sim-btn" type="button">Sawing</button>
+              <button id="btnSimAxe" class="sim-btn" type="button">Axe</button>
+              <button id="btnSimTamper" class="sim-btn" type="button">Tamper</button>
+            </div>
+            <div id="simHwHint" class="sim-hint">
+              Simulation disabled on live hardware node <strong>TREE-001</strong> — test physically on the mounted ADXL345 sensor, or select <strong>TREE-002–TREE-010</strong> to simulate.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 4. Collapsible Technical Diagnostics Drawer (Default Collapsed) -->
+    <section class="drawer-card" id="diagDrawer">
+      <button id="btnToggleDiag" class="drawer-toggle" type="button" aria-expanded="false" aria-controls="diagBody">
+        <div class="drawer-left">
+          <span class="drawer-title">Technical Diagnostics</span>
+          <div class="drawer-chips">
+            <span class="stat-chip">Achieved: <strong id="chipHz">0.0 Hz</strong></span>
+            <span class="stat-chip">Dom Freq: <strong id="chipFreq">0.0 Hz</strong></span>
+            <span class="stat-chip">RMS: <strong id="chipRms">0.000 g</strong></span>
+            <span class="stat-chip">Uptime: <strong id="chipUptime">00m 00s</strong></span>
+          </div>
+        </div>
+        <svg class="drawer-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+
+      <div id="diagBody" class="drawer-body">
+        <div class="drawer-chips" style="justify-content:space-between;">
+          <div class="drawer-chips">
+            <span class="stat-chip">Peak Spike: <strong id="chipPeak">0.000 g</strong></span>
+            <span class="stat-chip">High-Band PSD: <strong id="chipHighBand">0.0000 g²</strong></span>
+            <span class="stat-chip">Threat Streak: <strong id="chipStreak">0 / 2</strong></span>
+          </div>
+          <span class="stat-chip">Classifier: <strong id="chipClassifier">--</strong></span>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-box">
+            <div class="chart-head">
+              <span>Real-Time Vibration Waveform (<span class="mono" id="waveTreeName">TREE-001</span>)</span>
+              <span class="mono" id="waveScaleLabel" style="color:var(--text-muted);font-weight:500;">Scale: ±0.20 g</span>
+            </div>
+            <canvas id="waveformCanvas"></canvas>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-head">
+              <span>FFT Frequency Spectrum</span>
+              <span class="mono" id="fftBandLabel" style="color:var(--text-muted);font-weight:500;">Wind &lt;5 Hz · Cutting 30–100 Hz</span>
+            </div>
+            <canvas id="fftCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Compact Recent Activity Feed -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 class="card-title">Recent Activity Feed</h2>
+          <span class="card-sub" id="feedCountLabel">0 recorded events</span>
+        </div>
+        <button id="btnClearFeed" type="button" style="padding:5px 11px;font-size:0.77rem;">Clear</button>
+      </div>
+
+      <div class="feed-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Tree ID</th>
+              <th>Zone</th>
+              <th>Event</th>
+              <th>Confidence</th>
+              <th>Peak G</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="feedTableBody">
+            <tr>
+              <td colspan="7" class="empty-feed">No suspicious vibrations recorded yet — monitoring is active.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      ChandhanRakshak — Vibration-Based Smart Anti-Poaching System for High-Value Trees · YIT Moodbidri · Offline Edge Telemetry
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const THEME_KEY = "chandhanrakshak_theme";
+      const LON_COS_13_04 = Math.cos((13.04 * Math.PI) / 180);
+      const METERS_PER_DEG_LAT = 111320.0;
+
+      let selectedTreeId = "TREE-001";
+      let mapFilter = "all";
+      let lastStatus = null;
+      let diagOpen = false;
+      let autoFocusInitialized = false;
+      let autoFocusActive = false;
+      let soundEnabled = false;
+      let audioCtx = null;
+      let lastChimeAt = 0;
+      let prevAnyAlert = false;
+      let connectedSinceMs = null;
+      let clearedKeys = new Set();
+      let mapBuilt = false;
+      let mapProj = null;
+
+      const mapEls = {
+        links: {},
+        nodes: {},
+        ripples: {},
+        rings: {},
+        cores: {},
+        labels: {},
+        hwTags: {},
+      };
+
+      const el = {
+        globalStatusPill: document.getElementById("globalStatusPill"),
+        globalStatusText: document.getElementById("globalStatusText"),
+        connPillBtn: document.getElementById("connPillBtn"),
+        connPillLabel: document.getElementById("connPillLabel"),
+        connPopover: document.getElementById("connPopover"),
+        btnClosePopover: document.getElementById("btnClosePopover"),
+        popMode: document.getElementById("popMode"),
+        popHwLink: document.getElementById("popHwLink"),
+        popClassifier: document.getElementById("popClassifier"),
+        popRate: document.getElementById("popRate"),
+        btnSound: document.getElementById("btnSound"),
+        soundIcon: document.getElementById("soundIcon"),
+        soundLabel: document.getElementById("soundLabel"),
+        btnTheme: document.getElementById("btnTheme"),
+        themeIcon: document.getElementById("themeIcon"),
+        themeLabel: document.getElementById("themeLabel"),
+
+        fleetOnlineVal: document.getElementById("fleetOnlineVal"),
+        fleetBreakdownVal: document.getElementById("fleetBreakdownVal"),
+        activeAlertCount: document.getElementById("activeAlertCount"),
+        alertJumpWrap: document.getElementById("alertJumpWrap"),
+        activeAlertSub: document.getElementById("activeAlertSub"),
+        opModeVal: document.getElementById("opModeVal"),
+        opCycleSub: document.getElementById("opCycleSub"),
+        btnCycleToggle: document.getElementById("btnCycleToggle"),
+        btnCycleNext: document.getElementById("btnCycleNext"),
+
+        mapPlotSubtitle: document.getElementById("mapPlotSubtitle"),
+        mapCenterReadout: document.getElementById("mapCenterReadout"),
+        mapStage: document.getElementById("mapStage"),
+        plantationMap: document.getElementById("plantationMap"),
+        mapTooltip: document.getElementById("mapTooltip"),
+        filterAll: document.getElementById("filterAll"),
+        filterAlerts: document.getElementById("filterAlerts"),
+        filterHw: document.getElementById("filterHw"),
+        btnResetFocus: document.getElementById("btnResetFocus"),
+
+        inspTreeId: document.getElementById("inspTreeId"),
+        inspStreamBadge: document.getElementById("inspStreamBadge"),
+        inspPlotChip: document.getElementById("inspPlotChip"),
+        inspSpecies: document.getElementById("inspSpecies"),
+        verdictBox: document.getElementById("verdictBox"),
+        verdictBadge: document.getElementById("verdictBadge"),
+        verdictConfPct: document.getElementById("verdictConfPct"),
+        verdictConfBar: document.getElementById("verdictConfBar"),
+        verdictGuidance: document.getElementById("verdictGuidance"),
+        inspGps: document.getElementById("inspGps"),
+        btnCopyGps: document.getElementById("btnCopyGps"),
+        inspUpdated: document.getElementById("inspUpdated"),
+        inspStateTag: document.getElementById("inspStateTag"),
+        inspRate: document.getElementById("inspRate"),
+        inspTargetRate: document.getElementById("inspTargetRate"),
+        inspTilt: document.getElementById("inspTilt"),
+        btnCalibrate: document.getElementById("btnCalibrate"),
+        btnAck: document.getElementById("btnAck"),
+        simTargetLabel: document.getElementById("simTargetLabel"),
+        btnSimNormal: document.getElementById("btnSimNormal"),
+        btnSimSaw: document.getElementById("btnSimSaw"),
+        btnSimAxe: document.getElementById("btnSimAxe"),
+        btnSimTamper: document.getElementById("btnSimTamper"),
+        simHwHint: document.getElementById("simHwHint"),
+
+        diagDrawer: document.getElementById("diagDrawer"),
+        btnToggleDiag: document.getElementById("btnToggleDiag"),
+        chipHz: document.getElementById("chipHz"),
+        chipFreq: document.getElementById("chipFreq"),
+        chipRms: document.getElementById("chipRms"),
+        chipUptime: document.getElementById("chipUptime"),
+        chipPeak: document.getElementById("chipPeak"),
+        chipHighBand: document.getElementById("chipHighBand"),
+        chipStreak: document.getElementById("chipStreak"),
+        chipClassifier: document.getElementById("chipClassifier"),
+        waveTreeName: document.getElementById("waveTreeName"),
+        waveScaleLabel: document.getElementById("waveScaleLabel"),
+        fftBandLabel: document.getElementById("fftBandLabel"),
+        waveformCanvas: document.getElementById("waveformCanvas"),
+        fftCanvas: document.getElementById("fftCanvas"),
+
+        feedCountLabel: document.getElementById("feedCountLabel"),
+        btnClearFeed: document.getElementById("btnClearFeed"),
+        feedTableBody: document.getElementById("feedTableBody"),
+      };
+
+      function escapeHtml(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      /* Theme Toggle (Dark Default / Light Projector Mode in localStorage) */
+      function applyTheme(theme) {
+        const next = theme === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try {
+          localStorage.setItem(THEME_KEY, next);
+        } catch (_err) {}
+        if (next === "light") {
+          el.themeLabel.textContent = "Dark Mode";
+          el.themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+        } else {
+          el.themeLabel.textContent = "Light Mode";
+          el.themeIcon.innerHTML =
+            '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+        }
+        if (lastStatus) {
+          updateMapSvg(lastStatus);
+          if (diagOpen) {
+            drawWaveform(lastStatus.waveform || [], lastStatus.alert_state || "SAFE");
+            drawFft(lastStatus.fft_freqs || [], lastStatus.fft_power || [], lastStatus.sample_rate || 200);
+          }
+        }
+      }
+
+      try {
+        applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+      } catch (_err) {
+        applyTheme("dark");
+      }
+
+      el.btnTheme.addEventListener("click", function () {
+        const current = document.documentElement.getAttribute("data-theme");
+        applyTheme(current === "light" ? "dark" : "light");
+      });
+
+      /* Web Audio Alert Chime (Muted-safe with autoplay policy) */
+      function ensureAudioCtx() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playChime(isThreat) {
+        if (!soundEnabled) return;
+        try {
+          const ctx = ensureAudioCtx();
+          if (!ctx) return;
+          const t0 = ctx.currentTime;
+          const notes = isThreat ? [880, 660, 880] : [587.33];
+          notes.forEach(function (freq, idx) {
+            const start = t0 + idx * 0.14;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = isThreat ? "triangle" : "sine";
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(isThreat ? 0.16 : 0.06, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.13);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.14);
+          });
+        } catch (_err) {}
+      }
+
+      function updateSoundUi() {
+        if (soundEnabled) {
+          el.btnSound.classList.add("is-on");
+          el.soundLabel.textContent = "Sound: ON";
+          el.soundIcon.innerHTML =
+            '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+        } else {
+          el.btnSound.classList.remove("is-on");
+          el.soundLabel.textContent = "Sound: OFF";
+          el.soundIcon.innerHTML =
+            '<path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+        }
+      }
+
+      el.btnSound.addEventListener("click", function () {
+        soundEnabled = !soundEnabled;
+        updateSoundUi();
+        if (soundEnabled) {
+          ensureAudioCtx();
+          playChime(Boolean(lastStatus && lastStatus.any_alert_active));
+          lastChimeAt = Date.now();
+        }
+      });
+
+      /* Connection Popover */
+      function setPopoverOpen(open) {
+        el.connPopover.classList.toggle("open", open);
+        el.connPillBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+
+      el.connPillBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        setPopoverOpen(!el.connPopover.classList.contains("open"));
+      });
+
+      el.btnClosePopover.addEventListener("click", function () {
+        setPopoverOpen(false);
+      });
+
+      document.addEventListener("click", function (ev) {
+        if (!el.connPopover.contains(ev.target) && ev.target !== el.connPillBtn) {
+          setPopoverOpen(false);
+        }
+      });
+
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape") setPopoverOpen(false);
+      });
+
+      /* Collapsible Technical Diagnostics Drawer */
+      el.btnToggleDiag.addEventListener("click", function () {
+        diagOpen = !diagOpen;
+        el.diagDrawer.classList.toggle("open", diagOpen);
+        el.btnToggleDiag.setAttribute("aria-expanded", diagOpen ? "true" : "false");
+        if (diagOpen && lastStatus) {
+          requestAnimationFrame(function () {
+            drawWaveform(lastStatus.waveform || [], lastStatus.alert_state || "SAFE");
+            drawFft(lastStatus.fft_freqs || [], lastStatus.fft_power || [], lastStatus.sample_rate || 200);
+          });
+        }
+      });
+
+      /* Map Filter & Focus Controls */
+      function setFilter(nextFilter) {
+        mapFilter = nextFilter;
+        el.filterAll.classList.toggle("active", mapFilter === "all");
+        el.filterAlerts.classList.toggle("active", mapFilter === "alerts");
+        el.filterHw.classList.toggle("active", mapFilter === "hw");
+        if (lastStatus) updateMapSvg(lastStatus);
+      }
+
+      el.filterAll.addEventListener("click", function () { setFilter("all"); });
+      el.filterAlerts.addEventListener("click", function () { setFilter("alerts"); });
+      el.filterHw.addEventListener("click", function () { setFilter("hw"); });
+      el.btnResetFocus.addEventListener("click", function () {
+        setFilter("all");
+        selectTree("TREE-001", false);
+      });
+
+      function selectTree(treeId, disableAutoFocus) {
+        if (!treeId) return;
+        selectedTreeId = treeId;
+        if (disableAutoFocus) autoFocusActive = false;
+        if (lastStatus) updateMapSvg(lastStatus);
+        fetchStatusOnce();
+      }
+
+      /* Cycle, Simulate, Acknowledge, Calibrate Actions */
+      function postJson(url, payload) {
+        return fetch(url, {
+          method: "POST",
+          headers: payload ? { "Content-Type": "application/json" } : undefined,
+          body: payload ? JSON.stringify(payload) : undefined,
+        })
+          .then(function (resp) { return resp.json().catch(function () { return {}; }); })
+          .then(function () { fetchStatusOnce(); })
+          .catch(function () {});
+      }
+
+      el.btnCycleToggle.addEventListener("click", function () {
+        const wasEnabled = Boolean(lastStatus && lastStatus.demo_cycle && lastStatus.demo_cycle.enabled);
+        if (!wasEnabled) autoFocusActive = true;
+        postJson("/api/demo/cycle", { action: "toggle" });
+      });
+
+      el.btnCycleNext.addEventListener("click", function () {
+        autoFocusActive = true;
+        postJson("/api/demo/cycle", { action: "next" });
+      });
+
+      el.btnAck.addEventListener("click", function () {
+        postJson("/api/trees/" + encodeURIComponent(selectedTreeId) + "/acknowledge");
+      });
+
+      el.btnCalibrate.addEventListener("click", function () {
+        postJson("/api/calibrate?tree_id=" + encodeURIComponent(selectedTreeId));
+      });
+
+      el.btnSimNormal.addEventListener("click", function () {
+        postJson("/api/trees/" + encodeURIComponent(selectedTreeId) + "/simulate", { event: "normal" });
+      });
+      el.btnSimSaw.addEventListener("click", function () {
+        postJson("/api/trees/" + encodeURIComponent(selectedTreeId) + "/simulate", { event: "sawing" });
+      });
+      el.btnSimAxe.addEventListener("click", function () {
+        postJson("/api/trees/" + encodeURIComponent(selectedTreeId) + "/simulate", { event: "axe" });
+      });
+      el.btnSimTamper.addEventListener("click", function () {
+        postJson("/api/trees/" + encodeURIComponent(selectedTreeId) + "/simulate", { event: "tamper" });
+      });
+
+      /* GPS 1-Click Copy */
+      el.btnCopyGps.addEventListener("click", function () {
+        const text = el.inspGps.textContent || "";
+        if (!text) return;
+        const markCopied = function () {
+          el.btnCopyGps.classList.add("copied");
+          el.btnCopyGps.textContent = "Copied!";
+          setTimeout(function () {
+            el.btnCopyGps.classList.remove("copied");
+            el.btnCopyGps.textContent = "Copy";
+          }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+            fallbackCopy(text, markCopied);
+          });
+        } else {
+          fallbackCopy(text, markCopied);
+        }
+      });
+
+      function fallbackCopy(text, onDone) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          onDone();
+        } catch (_err) {}
+      }
+
+      /* Recent Activity Clear */
+      el.btnClearFeed.addEventListener("click", function () {
+        const rows = (lastStatus && lastStatus.alert_log) || [];
+        rows.forEach(function (r) {
+          clearedKeys.add(rowKey(r));
+        });
+        if (lastStatus) renderFeed(lastStatus.alert_log || []);
+      });
+
+      function rowKey(r) {
+        return [r.time || "", r.tree_id || "", r.event || ""].join("|");
+      }
+
+      /* SVG Map Construction & Flicker-Free Updates */
+      function stateColor(alertState, connected) {
+        if (!connected) return cssVar("--slate-offline");
+        if (alertState === "ALERT") return cssVar("--crimson");
+        if (alertState === "TAMPER") return cssVar("--orange");
+        if (alertState === "MONITORING") return cssVar("--amber");
+        return cssVar("--emerald");
+      }
+
+      function svgEl(tag, attrs) {
+        const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (k) {
+            node.setAttribute(k, attrs[k]);
+          });
+        }
+        return node;
+      }
+
+      function buildMapSvg(data) {
+        const fleet = data.fleet || [];
+        const gw = data.gateway || {
+          id: "GW-01",
+          name: "Central PC / Base Station (YIT Moodbidri)",
+          lat: 13.04473,
+          lon: 74.97776,
+          gps: "13.04473 N, 74.97776 E",
+        };
+        if (fleet.length === 0) return;
+
+        const pts = [gw].concat(fleet);
+        let minLon = pts[0].lon, maxLon = pts[0].lon;
+        let minLat = pts[0].lat, maxLat = pts[0].lat;
+        for (let i = 1; i < pts.length; i++) {
+          if (pts[i].lon < minLon) minLon = pts[i].lon;
+          if (pts[i].lon > maxLon) maxLon = pts[i].lon;
+          if (pts[i].lat < minLat) minLat = pts[i].lat;
+          if (pts[i].lat > maxLat) maxLat = pts[i].lat;
+        }
+
+        const W = 680, H = 400;
+        const padX = 68, padTop = 58, padBottom = 52;
+        const innerW = W - padX * 2;
+        const innerH = H - padTop - padBottom;
+        const spanMx = Math.max(10, (maxLon - minLon) * METERS_PER_DEG_LAT * LON_COS_13_04);
+        const spanMy = Math.max(10, (maxLat - minLat) * METERS_PER_DEG_LAT);
+        const pxPerMeter = Math.min(innerW / spanMx, innerH / spanMy);
+        const offX = padX + (innerW - spanMx * pxPerMeter) / 2;
+        const offY = padTop + (innerH - spanMy * pxPerMeter) / 2;
+
+        function project(lat, lon) {
+          return {
+            x: offX + (lon - minLon) * METERS_PER_DEG_LAT * LON_COS_13_04 * pxPerMeter,
+            y: offY + (maxLat - lat) * METERS_PER_DEG_LAT * pxPerMeter,
+          };
+        }
+
+        mapProj = { project: project, pxPerMeter: pxPerMeter, W: W, H: H };
+        const svg = el.plantationMap;
+        svg.innerHTML = "";
+
+        // Topographic grid
+        const gridGroup = svgEl("g", { id: "svgGridLayer" });
+        for (let gx = 68; gx < W; gx += 76) {
+          gridGroup.appendChild(svgEl("line", {
+            x1: gx, y1: 18, x2: gx, y2: H - 18,
+            stroke: "var(--map-grid)", "stroke-width": "1",
+          }));
+        }
+        for (let gy = 54; gy < H - 16; gy += 62) {
+          gridGroup.appendChild(svgEl("line", {
+            x1: 18, y1: gy, x2: W - 18, y2: gy,
+            stroke: "var(--map-grid)", "stroke-width": "1",
+          }));
+        }
+        // Subtle topographic contour rings centered on campus plot
+        const gwP = project(gw.lat, gw.lon);
+        [75, 145, 220].forEach(function (rx) {
+          gridGroup.appendChild(svgEl("ellipse", {
+            cx: (W * 0.52).toFixed(1),
+            cy: (H * 0.52).toFixed(1),
+            rx: rx,
+            ry: Math.round(rx * 0.62),
+            fill: "none",
+            stroke: "var(--map-grid)",
+            "stroke-width": "1",
+            "stroke-dasharray": "4 6",
+            opacity: "0.75",
+          }));
+        });
+        svg.appendChild(gridGroup);
+
+        // Wireless links layer
+        const linkLayer = svgEl("g", { id: "svgLinkLayer" });
+        fleet.forEach(function (t) {
+          const tp = project(t.lat, t.lon);
+          const line = svgEl("line", {
+            x1: gwP.x.toFixed(1),
+            y1: gwP.y.toFixed(1),
+            x2: tp.x.toFixed(1),
+            y2: tp.y.toFixed(1),
+            class: "svg-link",
+            "stroke-width": "1.3",
+            "stroke-dasharray": t.stream_type === "HARDWARE" ? "none" : "4 4",
+          });
+          mapEls.links[t.tree_id] = line;
+          linkLayer.appendChild(line);
+        });
+        svg.appendChild(linkLayer);
+
+        // Gateway Marker
+        const gwGroup = svgEl("g");
+        const ptsDiamond = [
+          gwP.x.toFixed(1) + "," + (gwP.y - 10).toFixed(1),
+          (gwP.x + 10).toFixed(1) + "," + gwP.y.toFixed(1),
+          gwP.x.toFixed(1) + "," + (gwP.y + 10).toFixed(1),
+          (gwP.x - 10).toFixed(1) + "," + gwP.y.toFixed(1),
+        ].join(" ");
+        gwGroup.appendChild(svgEl("polygon", {
+          points: ptsDiamond,
+          fill: "var(--sky)",
+          stroke: "var(--map-halo)",
+          "stroke-width": "2",
+        }));
+        const gwLabel = svgEl("text", {
+          x: (gwP.x - 12).toFixed(1),
+          y: (gwP.y + 20).toFixed(1),
+          "text-anchor": "middle",
+          fill: "var(--sky)",
+          "font-size": "10.5",
+          "font-family": "var(--font-mono)",
+          "font-weight": "700",
+          stroke: "var(--map-halo)",
+          "stroke-width": "3",
+          "paint-order": "stroke",
+        });
+        gwLabel.textContent = gw.id || "GW-01";
+        gwGroup.appendChild(gwLabel);
+        svg.appendChild(gwGroup);
+
+        // Tree Node Markers
+        const nodeLayer = svgEl("g", { id: "svgNodeLayer" });
+        fleet.forEach(function (t) {
+          const tp = project(t.lat, t.lon);
+          const g = svgEl("g", {
+            class: "svg-node",
+            "data-tree-id": t.tree_id,
+          });
+
+          const ripple = svgEl("circle", {
+            cx: tp.x.toFixed(1),
+            cy: tp.y.toFixed(1),
+            r: "10",
+            fill: "none",
+            "stroke-width": "2",
+            style: "display:none",
+          });
+
+          const ring = svgEl("circle", {
+            cx: tp.x.toFixed(1),
+            cy: tp.y.toFixed(1),
+            r: "13",
+            fill: "none",
+            "stroke-width": "2",
+            class: "svg-node-ring",
+            opacity: "0",
+          });
+
+          const core = svgEl("circle", {
+            cx: tp.x.toFixed(1),
+            cy: tp.y.toFixed(1),
+            r: t.tree_id === "TREE-001" ? "7.5" : "6.5",
+            stroke: "var(--map-halo)",
+            "stroke-width": "2",
+            class: "svg-node-core",
+          });
+
+          const labelY = tp.y < 82 ? tp.y + 21 : tp.y - 12;
+          const label = svgEl("text", {
+            x: tp.x.toFixed(1),
+            y: labelY.toFixed(1),
+            "text-anchor": "middle",
+            "font-size": "10.5",
+            "font-family": "var(--font-mono)",
+            "font-weight": "700",
+            stroke: "var(--map-halo)",
+            "stroke-width": "3.5",
+            "paint-order": "stroke",
+          });
+          label.textContent = t.tree_id;
+
+          const hwTag = svgEl("text", {
+            x: (tp.x + 12).toFixed(1),
+            y: (tp.y + 3.5).toFixed(1),
+            "font-size": "8.5",
+            "font-family": "var(--font-mono)",
+            "font-weight": "800",
+            fill: "var(--sky)",
+            stroke: "var(--map-halo)",
+            "stroke-width": "2.5",
+            "paint-order": "stroke",
+            style: "display:none",
+          });
+          hwTag.textContent = "HW";
+
+          g.appendChild(ripple);
+          g.appendChild(ring);
+          g.appendChild(core);
+          g.appendChild(label);
+          g.appendChild(hwTag);
+
+          g.addEventListener("click", function () {
+            selectTree(t.tree_id, true);
+          });
+          g.addEventListener("mouseenter", function (ev) {
+            showTooltip(t.tree_id, ev);
+          });
+          g.addEventListener("mousemove", function (ev) {
+            positionTooltip(ev);
+          });
+          g.addEventListener("mouseleave", hideTooltip);
+
+          mapEls.nodes[t.tree_id] = g;
+          mapEls.ripples[t.tree_id] = ripple;
+          mapEls.rings[t.tree_id] = ring;
+          mapEls.cores[t.tree_id] = core;
+          mapEls.labels[t.tree_id] = label;
+          mapEls.hwTags[t.tree_id] = hwTag;
+          nodeLayer.appendChild(g);
+        });
+        svg.appendChild(nodeLayer);
+
+        // Compass + Scale Bar
+        const chromeLayer = svgEl("g");
+        const compass = svgEl("text", {
+          x: W - 26,
+          y: 74,
+          "text-anchor": "middle",
+          fill: "var(--teal)",
+          "font-size": "11",
+          "font-family": "var(--font-mono)",
+          "font-weight": "800",
+        });
+        compass.textContent = "N ↑";
+        chromeLayer.appendChild(compass);
+
+        const scalePx = 50.0 * pxPerMeter;
+        const sbX = 22, sbY = H - 20;
+        chromeLayer.appendChild(svgEl("line", {
+          x1: sbX, y1: sbY, x2: (sbX + scalePx).toFixed(1), y2: sbY,
+          stroke: "var(--teal)", "stroke-width": "2.4",
+        }));
+        chromeLayer.appendChild(svgEl("line", {
+          x1: sbX, y1: sbY - 5, x2: sbX, y2: sbY + 4,
+          stroke: "var(--teal)", "stroke-width": "2",
+        }));
+        chromeLayer.appendChild(svgEl("line", {
+          x1: (sbX + scalePx).toFixed(1), y1: sbY - 5, x2: (sbX + scalePx).toFixed(1), y2: sbY + 4,
+          stroke: "var(--teal)", "stroke-width": "2",
+        }));
+        const scaleTxt = svgEl("text", {
+          x: (sbX + scalePx / 2).toFixed(1),
+          y: sbY - 7,
+          "text-anchor": "middle",
+          fill: "var(--teal)",
+          "font-size": "10",
+          "font-family": "var(--font-mono)",
+          "font-weight": "700",
+        });
+        scaleTxt.textContent = "~50 m";
+        chromeLayer.appendChild(scaleTxt);
+        svg.appendChild(chromeLayer);
+
+        mapBuilt = true;
+      }
+
+      function updateMapSvg(data) {
+        if (!mapBuilt) buildMapSvg(data);
+        const fleet = data.fleet || [];
+        fleet.forEach(function (t) {
+          const st = t.alert_state || "SAFE";
+          const color = stateColor(st, t.connected);
+          const isAlerting = st === "ALERT" || st === "TAMPER" || st === "MONITORING";
+          const isSel = t.tree_id === selectedTreeId;
+          const isHw = t.stream_type === "HARDWARE";
+
+          const matchesFilter =
+            mapFilter === "all" ||
+            (mapFilter === "alerts" && isAlerting) ||
+            (mapFilter === "hw" && isHw);
+
+          const g = mapEls.nodes[t.tree_id];
+          const link = mapEls.links[t.tree_id];
+          const ripple = mapEls.ripples[t.tree_id];
+          const ring = mapEls.rings[t.tree_id];
+          const core = mapEls.cores[t.tree_id];
+          const label = mapEls.labels[t.tree_id];
+          const hwTag = mapEls.hwTags[t.tree_id];
+          if (!g) return;
+
+          g.classList.toggle("dimmed", !matchesFilter);
+
+          core.setAttribute("fill", color);
+          core.setAttribute("r", isSel ? "8.5" : (isHw ? "7.5" : "6.5"));
+
+          if (isSel) {
+            ring.setAttribute("stroke", cssVar("--text-main"));
+            ring.setAttribute("opacity", "0.95");
+          } else if (isHw) {
+            ring.setAttribute("stroke", cssVar("--sky"));
+            ring.setAttribute("opacity", "0.55");
+          } else {
+            ring.setAttribute("opacity", "0");
+          }
+
+          if (isAlerting) {
+            ripple.style.display = "block";
+            ripple.setAttribute("stroke", color);
+            ripple.setAttribute("class", "svg-ripple");
+          } else {
+            ripple.style.display = "none";
+            ripple.setAttribute("class", "");
+          }
+
+          label.setAttribute("fill", isAlerting ? color : (isSel ? cssVar("--text-main") : cssVar("--text-muted")));
+          hwTag.style.display = isHw ? "block" : "none";
+
+          if (link) {
+            link.setAttribute("stroke", isAlerting ? color : (isHw ? cssVar("--sky") : cssVar("--map-link")));
+            link.setAttribute("stroke-width", isAlerting ? "2.4" : (isHw ? "1.8" : "1.2"));
+            link.setAttribute("stroke-dasharray", isAlerting || isHw ? "none" : "4 4");
+            link.setAttribute("opacity", matchesFilter ? (isAlerting ? "0.95" : "0.62") : "0.18");
+            link.classList.toggle("svg-link-alert", isAlerting);
+          }
+        });
+      }
+
+      function showTooltip(treeId, ev) {
+        if (!lastStatus || !lastStatus.fleet) return;
+        const t = lastStatus.fleet.find(function (item) { return item.tree_id === treeId; });
+        if (!t) return;
+        const badgeTxt = t.stream_type === "HARDWARE" ? "LIVE · HW" : "SIM";
+        el.mapTooltip.innerHTML =
+          '<div style="display:flex;justify-content:space-between;gap:8px;font-weight:700;">' +
+          '<span class="mono">' + escapeHtml(t.tree_id) + '</span>' +
+          '<span class="mono" style="color:' + stateColor(t.alert_state, t.connected) + ';">' + escapeHtml(t.alert_state) + '</span>' +
+          "</div>" +
+          '<div style="color:var(--text-muted);margin-top:2px;">' + escapeHtml(t.plot) + " · " + badgeTxt + "</div>" +
+          '<div style="color:var(--text-muted);font-size:0.73rem;">' + escapeHtml(t.species) + "</div>" +
+          '<div class="mono" style="margin-top:4px;font-size:0.72rem;color:var(--text-secondary);">' +
+          "RMS " + Number(t.rms_g || 0).toFixed(3) + "g · Peak " + Number(t.peak_g || 0).toFixed(3) + "g · Tilt " + Number(t.tilt_angle || 0).toFixed(1) + "°</div>";
+        el.mapTooltip.classList.add("visible");
+        positionTooltip(ev);
+      }
+
+      function positionTooltip(ev) {
+        const rect = el.mapStage.getBoundingClientRect();
+        let x = ev.clientX - rect.left + 14;
+        let y = ev.clientY - rect.top + 14;
+        if (x + 225 > rect.width) x = Math.max(8, ev.clientX - rect.left - 225);
+        if (y + 96 > rect.height) y = Math.max(8, ev.clientY - rect.top - 96);
+        el.mapTooltip.style.left = x + "px";
+        el.mapTooltip.style.top = y + "px";
+      }
+
+      function hideTooltip() {
+        el.mapTooltip.classList.remove("visible");
+      }
+
+      /* Canvas Diagnostics */
+      function resizeCanvas(canvas) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) return null;
+        const w = Math.floor(rect.width * dpr);
+        const h = Math.floor(rect.height * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx: ctx, width: rect.width, height: rect.height };
+      }
+
+      function drawWaveform(samples, alertState) {
+        const info = resizeCanvas(el.waveformCanvas);
+        if (!info) return;
+        const ctx = info.ctx, w = info.width, h = info.height;
+        ctx.clearRect(0, 0, w, h);
+
+        let maxAbs = 0.15;
+        for (let i = 0; i < samples.length; i++) {
+          const a = Math.abs(samples[i]);
+          if (a > maxAbs) maxAbs = a;
+        }
+        const scaleG = Math.ceil(maxAbs * 1.18 * 20) / 20;
+        el.waveScaleLabel.textContent = "Scale: ±" + scaleG.toFixed(2) + " g";
+
+        const gridCol = cssVar("--chart-grid");
+        const axisCol = cssVar("--chart-axis");
+        const txtCol = cssVar("--chart-text");
+
+        ctx.strokeStyle = gridCol;
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) {
+          const y = (h / 4) * i;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = axisCol;
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+
+        ctx.fillStyle = txtCol;
+        ctx.font = "11px ui-monospace, Consolas, monospace";
+        ctx.fillText("+" + scaleG.toFixed(2) + "g", 8, 14);
+        ctx.fillText("0.00g", 8, h / 2 - 4);
+        ctx.fillText("-" + scaleG.toFixed(2) + "g", 8, h - 7);
+
+        if (!samples || samples.length < 2) {
+          ctx.fillText("Waiting for telemetry window…", w / 2 - 90, h / 2 + 16);
+          return;
+        }
+
+        let lineColor = cssVar("--sky");
+        if (alertState === "ALERT") lineColor = cssVar("--crimson");
+        else if (alertState === "MONITORING") lineColor = cssVar("--amber");
+        else if (alertState === "TAMPER") lineColor = cssVar("--orange");
+
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        const stepX = w / Math.max(1, samples.length - 1);
+        for (let i = 0; i < samples.length; i++) {
+          const x = i * stepX;
+          const norm = Math.max(-1, Math.min(1, samples[i] / scaleG));
+          const y = h / 2 - norm * (h * 0.42);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      function drawFft(freqs, powers, sampleRate) {
+        const info = resizeCanvas(el.fftCanvas);
+        if (!info) return;
+        const ctx = info.ctx, w = info.width, h = info.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const nyquist = Math.max(10, (sampleRate || 200) / 2);
+        const padLeft = 10, padRight = 10, padTop = 14, padBottom = 22;
+        const plotW = Math.max(10, w - padLeft - padRight);
+        const plotH = Math.max(10, h - padTop - padBottom);
+        const freqToX = function (f) {
+          return padLeft + (Math.min(nyquist, Math.max(0, f)) / nyquist) * plotW;
+        };
+
+        const cutMin = nyquist >= 40 ? 30 : 12;
+        const cutMax = Math.min(100, nyquist);
+        el.fftBandLabel.textContent = "Wind <5 Hz · Cutting " + cutMin + "–" + Math.round(cutMax) + " Hz";
+
+        ctx.fillStyle = "rgba(16, 185, 129, 0.13)";
+        ctx.fillRect(freqToX(0), padTop, Math.max(2, freqToX(Math.min(5, nyquist)) - freqToX(0)), plotH);
+
+        if (nyquist > cutMin) {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.13)";
+          ctx.fillRect(freqToX(cutMin), padTop, Math.max(2, freqToX(cutMax) - freqToX(cutMin)), plotH);
+        }
+
+        ctx.strokeStyle = cssVar("--chart-axis");
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, padTop + plotH);
+        ctx.lineTo(padLeft + plotW, padTop + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = cssVar("--chart-text");
+        ctx.font = "11px ui-monospace, Consolas, monospace";
+        const ticks = nyquist >= 40 ? [0, 5, 30, 60, Math.round(nyquist)] : [0, 5, 12, Math.round(nyquist)];
+        ticks.forEach(function (f, idx) {
+          const tx = freqToX(f);
+          const off = idx === ticks.length - 1 ? -32 : idx === 0 ? 0 : -12;
+          ctx.fillText(f + "Hz", Math.max(padLeft, tx + off), h - 6);
+        });
+
+        if (!freqs || !powers || freqs.length === 0) return;
+
+        let maxP = 0.05;
+        for (let i = 0; i < powers.length; i++) {
+          if (powers[i] > maxP) maxP = powers[i];
+        }
+        const barW = Math.max(3, (plotW / freqs.length) * 0.72);
+        for (let i = 0; i < freqs.length; i++) {
+          const f = freqs[i], p = powers[i];
+          const barH = Math.max(1, (p / maxP) * (plotH - 4));
+          const x = freqToX(f) - barW / 2;
+          const y = padTop + plotH - barH;
+          if (f < 5) ctx.fillStyle = cssVar("--emerald");
+          else if (f >= cutMin && f <= cutMax) ctx.fillStyle = cssVar("--crimson");
+          else ctx.fillStyle = cssVar("--amber");
+          ctx.fillRect(x, y, barW, barH);
+        }
+      }
+
+      /* Plain-English Verdict & Guidance */
+      function buildVerdict(data) {
+        const st = data.alert_state || "SAFE";
+        const pred = String(data.prediction || "normal").toLowerCase();
+        const tilt = Number(data.tilt_angle || 0).toFixed(1);
+        if (st === "ALERT") {
+          if (pred === "axe") {
+            return {
+              badge: "Critical — Axe Impact",
+              guidance: "Sharp high-energy chopping impacts detected. Dispatch rangers immediately to inspect this tree.",
+            };
+          }
+          if (pred === "sawing") {
+            return {
+              badge: "Warning — Sawing Pattern",
+              guidance: "Sustained rhythmic cutting harmonics detected. Verify tree plot and dispatch field team.",
+            };
+          }
+          return {
+            badge: "Critical — Threat Detected",
+            guidance: "Sustained anomalous vibration confirmed across consecutive windows.",
+          };
+        }
+        if (st === "TAMPER") {
+          return {
+            badge: "Tamper — Tilt > 30° (" + tilt + "°)",
+            guidance: "Sensor enclosure orientation shifted significantly. Inspect mounting strap and sensor integrity.",
+          };
+        }
+        if (st === "MONITORING") {
+          return {
+            badge: "Verifying — " + pred.charAt(0).toUpperCase() + pred.slice(1) + " Pattern",
+            guidance: "First suspicious vibration window detected; verifying against consecutive window before alarming.",
+          };
+        }
+        return {
+          badge: "Normal — Ambient Noise",
+          guidance: "Ambient wind sway within normal limits. No intervention needed.",
+        };
+      }
+
+      function formatUptime(ms) {
+        if (!ms) return "00m 00s";
+        const totalSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        const mm = String(mins).padStart(2, "0");
+        const ss = String(secs).padStart(2, "0");
+        return hrs > 0 ? hrs + "h " + mm + "m " + ss + "s" : mm + "m " + ss + "s";
+      }
+
+      function renderFeed(rows) {
+        const visible = (rows || []).filter(function (r) {
+          return !clearedKeys.has(rowKey(r));
+        });
+        el.feedCountLabel.textContent = visible.length + (visible.length === 1 ? " recorded event" : " recorded events");
+        if (visible.length === 0) {
+          el.feedTableBody.innerHTML =
+            '<tr><td colspan="7" class="empty-feed">No suspicious vibrations recorded yet — monitoring is active.</td></tr>';
+          return;
+        }
+        let html = "";
+        visible.forEach(function (r) {
+          const isHigh = r.severity === "HIGH";
+          const confPct = (Number(r.confidence || 0) * 100).toFixed(1) + "%";
+          html +=
+            "<tr>" +
+            '<td class="mono">' + escapeHtml(r.time) + "</td>" +
+            '<td class="mono" style="font-weight:700;">' + escapeHtml(r.tree_id) + "</td>" +
+            "<td>" + escapeHtml(r.zone || r.plot || "") + "</td>" +
+            '<td><span class="event-badge' + (isHigh ? " is-high" : "") + '">' + escapeHtml(r.event) + "</span></td>" +
+            '<td class="mono">' + confPct + "</td>" +
+            '<td class="mono">' + Number(r.peak_g || 0).toFixed(3) + " g</td>" +
+            '<td><button class="locate-btn" data-tree-id="' + escapeHtml(r.tree_id) + '" type="button" style="padding:3px 9px;font-size:0.74rem;">Locate</button></td>' +
+            "</tr>";
+        });
+        el.feedTableBody.innerHTML = html;
+
+        const btns = el.feedTableBody.querySelectorAll(".locate-btn");
+        btns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            selectTree(btn.getAttribute("data-tree-id"), true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        });
+      }
+
+      /* Main Dashboard Render */
+      function updateDashboard(data) {
+        lastStatus = data;
+        const fleet = data.fleet || [];
+        const counts = data.fleet_counts || {};
+        const cycle = data.demo_cycle || {};
+        const isDemo = data.mode === "DEMO";
+
+        if (!autoFocusInitialized) {
+          autoFocusInitialized = true;
+          autoFocusActive = isDemo;
+        }
+
+        // Auto-focus threatening node when auto-cycle demo is running
+        if (autoFocusActive && fleet.length > 0) {
+          const activeThreat = fleet.find(function (t) {
+            return t.alert_state === "ALERT" || t.alert_state === "TAMPER" || t.alert_state === "MONITORING";
+          });
+          if (activeThreat && activeThreat.tree_id !== selectedTreeId) {
+            selectedTreeId = activeThreat.tree_id;
+          }
+        }
+
+        // Hardware node for global connection badge
+        const hwNode = fleet.find(function (t) { return t.stream_type === "HARDWARE"; });
+        if (isDemo) {
+          el.connPillBtn.className = "conn-pill is-demo";
+          el.connPillLabel.textContent = "Demo Mode · " + (data.sample_rate || 200) + " Hz";
+          if (!connectedSinceMs) connectedSinceMs = Date.now();
+        } else if (hwNode && hwNode.connected) {
+          const txt = String(hwNode.connection_text || "").toLowerCase();
+          const isBt = txt.includes("bluetooth") || txt.includes("chandan") || txt.includes("hc-05") || txt.includes("hc05");
+          const hz = Math.round(Number(hwNode.achieved_hz || data.sample_rate || 200));
+          el.connPillBtn.className = "conn-pill is-online";
+          el.connPillLabel.textContent = (isBt ? "BT Live" : "HW Live") + " · " + hz + " Hz";
+          if (!connectedSinceMs) connectedSinceMs = Date.now();
+        } else {
+          el.connPillBtn.className = "conn-pill is-waiting";
+          el.connPillLabel.textContent = "Waiting for Sensor…";
+          connectedSinceMs = null;
+        }
+
+        // Popover info
+        el.popMode.textContent = isDemo ? "Demo Simulation" : "Live Hardware + Virtual Fleet";
+        el.popHwLink.textContent = isDemo
+          ? "Simulated (No serial port)"
+          : (hwNode ? hwNode.connection_text : "No hardware node");
+        el.popClassifier.textContent = data.model_loaded ? "Random Forest (joblib)" : "Spectral Heuristic";
+        el.popRate.textContent = Number(data.achieved_hz || 0).toFixed(1) + " / " + (data.sample_rate || 200) + " Hz";
+
+        // Global Status Pill (check whole fleet)
+        const threatNodes = fleet.filter(function (t) {
+          return t.alert_state === "ALERT" || t.alert_state === "TAMPER";
+        });
+        const monNodes = fleet.filter(function (t) {
+          return t.alert_state === "MONITORING";
+        });
+
+        let globalState = "SAFE";
+        let globalText = "All " + (counts.total || fleet.length || 10) + " Trees Safe";
+        if (threatNodes.length > 0) {
+          const top = threatNodes[0];
+          globalState = top.alert_state;
+          globalText = (top.alert_state === "TAMPER" ? "Tamper Detected on " : "Threat Detected on ") + top.tree_id;
+          el.globalStatusPill.onclick = function () { selectTree(top.tree_id, true); };
+        } else if (monNodes.length > 0) {
+          const topM = monNodes[0];
+          globalState = "MONITORING";
+          globalText = "Verifying Vibration on " + topM.tree_id;
+          el.globalStatusPill.onclick = function () { selectTree(topM.tree_id, true); };
+        } else {
+          el.globalStatusPill.onclick = function () { selectTree("TREE-001", false); };
+        }
+        el.globalStatusPill.className = "global-status-pill state-" + globalState;
+        el.globalStatusText.textContent = globalText;
+
+        // 3-Card Summary Strip
+        const online = counts.online || 0;
+        const total = counts.total || fleet.length || 10;
+        const hwCount = fleet.filter(function (t) { return t.stream_type === "HARDWARE"; }).length;
+        el.fleetOnlineVal.textContent = online + " / " + total + " Online";
+        el.fleetBreakdownVal.textContent = isDemo
+          ? total + " Demo Nodes · Sequential Cycle"
+          : hwCount + " Live HW · " + Math.max(0, total - hwCount) + " Simulated";
+
+        const activeTotal = (counts.alert || 0) + (counts.tamper || 0);
+        el.activeAlertCount.textContent = String(activeTotal);
+        if (threatNodes.length > 0) {
+          const first = threatNodes[0];
+          const chipCls = first.alert_state === "TAMPER" ? "alert-jump-chip is-tamper" : "alert-jump-chip";
+          el.alertJumpWrap.innerHTML =
+            '<button class="' + chipCls + '" type="button">' +
+            escapeHtml(first.tree_id) + " · " + escapeHtml(first.alert_state) +
+            "</button>";
+          el.alertJumpWrap.querySelector("button").addEventListener("click", function () {
+            selectTree(first.tree_id, true);
+          });
+          el.activeAlertSub.textContent = "Click badge to jump straight to " + first.tree_id + ".";
+        } else if (monNodes.length > 0) {
+          const firstM = monNodes[0];
+          el.alertJumpWrap.innerHTML =
+            '<button class="alert-jump-chip is-monitoring" type="button">' +
+            escapeHtml(firstM.tree_id) + " · VERIFYING" +
+            "</button>";
+          el.alertJumpWrap.querySelector("button").addEventListener("click", function () {
+            selectTree(firstM.tree_id, true);
+          });
+          el.activeAlertSub.textContent = "First suspicious window under verification.";
+        } else {
+          el.alertJumpWrap.innerHTML = "";
+          el.activeAlertSub.textContent = "All monitored trees are within ambient baseline.";
+        }
+
+        // Operating Mode & Cycle Controls
+        el.opModeVal.textContent = isDemo ? "Demo Cycle" : "Live Hardware";
+        if (cycle.enabled) {
+          el.btnCycleToggle.textContent = "Pause";
+          el.opCycleSub.textContent =
+            "Active: " + (cycle.active_tree_id || "--") +
+            " (" + String(cycle.event_type || "normal").toUpperCase() + ")" +
+            " · Next: " + (cycle.next_tree_id || "--") +
+            " in " + Number(cycle.seconds_remaining || 0).toFixed(1) + "s";
+        } else {
+          el.btnCycleToggle.textContent = isDemo ? "Resume" : "Auto-Cycle";
+          el.opCycleSub.textContent = isDemo
+            ? "Demo cycle paused — use Resume or click any tree."
+            : "TREE-001 live USB/BT · Optional virtual cycle paused.";
+        }
+
+        // Map Filter Counts & SVG
+        el.filterAll.textContent = "All (" + total + ")";
+        el.filterAlerts.textContent = "Alerts (" + (activeTotal + (counts.monitoring || 0)) + ")";
+        el.filterHw.style.display = hwCount > 0 ? "inline-flex" : "none";
+        if (mapFilter === "hw" && hwCount === 0) mapFilter = "all";
+        if (data.gateway && data.gateway.gps) {
+          el.mapPlotSubtitle.textContent = "YIT Campus Plot — Thodar, Moodbidri · Gateway " + data.gateway.id;
+        }
+        updateMapSvg(data);
+
+        // Selected Tree Inspector
+        const selInfo = data.tree || {};
+        const isSelHw = selInfo.stream_type === "HARDWARE";
+        el.inspTreeId.textContent = selInfo.tree_id || selectedTreeId;
+        el.inspStreamBadge.textContent = isSelHw ? "LIVE · HW" : "SIM";
+        el.inspStreamBadge.classList.toggle("is-sim", !isSelHw);
+        el.inspPlotChip.textContent = selInfo.plot || "Plot A";
+        el.inspSpecies.textContent = selInfo.species || "";
+        el.inspGps.textContent = selInfo.gps || "";
+
+        const verdict = buildVerdict(data);
+        const selState = data.alert_state || "SAFE";
+        const confPct = Math.max(0, Math.min(100, Number(data.confidence || 0) * 100));
+        el.verdictBox.className = "verdict-box state-" + selState;
+        el.verdictBadge.textContent = verdict.badge;
+        el.verdictConfPct.textContent = confPct.toFixed(1) + "%";
+        el.verdictConfBar.style.width = confPct.toFixed(1) + "%";
+        el.verdictGuidance.textContent = verdict.guidance;
+
+        el.inspUpdated.textContent = new Date().toLocaleTimeString([], { hour12: false });
+        el.inspStateTag.textContent = data.connected ? (isSelHw ? "SERIAL LIVE" : "SIM LIVE") : "OFFLINE";
+        el.inspRate.textContent = "~" + Math.round(Number(data.achieved_hz || 0)) + " Hz";
+        el.inspTargetRate.textContent = "/ " + (data.sample_rate || 200) + " Hz";
+        el.inspTilt.textContent = Number(data.tilt_angle || 0).toFixed(1) + "°";
+
+        const canAck = selState === "ALERT" || selState === "TAMPER" || selState === "MONITORING";
+        el.btnAck.disabled = !canAck;
+
+        el.simTargetLabel.textContent = selInfo.tree_id || selectedTreeId;
+        const simTooltip = isSelHw
+          ? "Simulation disabled on live hardware node " + (selInfo.tree_id || "TREE-001") + " (select TREE-002 to TREE-010 to simulate)"
+          : "Trigger virtual test signal on " + (selInfo.tree_id || selectedTreeId);
+        [el.btnSimNormal, el.btnSimSaw, el.btnSimAxe, el.btnSimTamper].forEach(function (btn) {
+          btn.disabled = isSelHw;
+          btn.title = simTooltip;
+        });
+        el.simHwHint.classList.toggle("visible", isSelHw);
+
+        // Diagnostics Drawer Summary & Canvases
+        const dsp = data.dsp || {};
+        el.chipHz.textContent = Number(data.achieved_hz || 0).toFixed(1) + " Hz";
+        el.chipFreq.textContent = Number(dsp.dom_freq || 0).toFixed(1) + " Hz";
+        el.chipRms.textContent = Number(dsp.rms_g || 0).toFixed(3) + " g";
+        el.chipUptime.textContent = formatUptime(connectedSinceMs);
+        el.chipPeak.textContent = Number(dsp.peak_g || 0).toFixed(3) + " g";
+        el.chipHighBand.textContent = Number(dsp.band_high || 0).toFixed(4) + " g²";
+        el.chipStreak.textContent = (data.threat_streak || 0) + " / 2";
+        el.chipClassifier.textContent = data.model_loaded ? "Random Forest" : "Spectral Heuristic";
+        el.waveTreeName.textContent = selInfo.tree_id || selectedTreeId;
+
+        if (diagOpen) {
+          drawWaveform(data.waveform || [], selState);
+          drawFft(data.fft_freqs || [], data.fft_power || [], data.sample_rate || 200);
+        }
+
+        renderFeed(data.alert_log || []);
+
+        // Audible Threat Chime
+        const anyAlert = Boolean(data.any_alert_active);
+        if (soundEnabled && anyAlert) {
+          const nowMs = Date.now();
+          if (!prevAnyAlert || (nowMs - lastChimeAt) >= 2400) {
+            playChime(true);
+            lastChimeAt = nowMs;
+          }
+        }
+        prevAnyAlert = anyAlert;
+      }
+
+      function fetchStatusOnce() {
+        return fetch("/api/status?tree_id=" + encodeURIComponent(selectedTreeId), { cache: "no-store" })
+          .then(function (resp) {
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            return resp.json();
+          })
+          .then(function (data) {
+            updateDashboard(data);
+          })
+          .catch(function () {
+            el.connPillBtn.className = "conn-pill is-offline";
+            el.connPillLabel.textContent = "API Unreachable";
+            connectedSinceMs = null;
+          });
+      }
+
+      function pollLoop() {
+        fetchStatusOnce().finally(function () {
+          setTimeout(pollLoop, 250);
+        });
+      }
+
+      window.addEventListener("resize", function () {
+        if (diagOpen && lastStatus) {
+          drawWaveform(lastStatus.waveform || [], lastStatus.alert_state || "SAFE");
+          drawFft(lastStatus.fft_freqs || [], lastStatus.fft_power || [], lastStatus.sample_rate || 200);
+        }
+      });
+
+      // Seed map metadata via /api/trees then start 250ms polling
+      fetch("/api/trees", { cache: "no-store" })
+        .then(function (resp) { return resp.ok ? resp.json() : null; })
+        .then(function (payload) {
+          if (payload && payload.trees) {
+            if (payload.plot_label) el.mapPlotSubtitle.textContent = payload.plot_label + " · Gateway " + (payload.gateway ? payload.gateway.id : "GW-01");
+            if (payload.center) el.mapCenterReadout.textContent = Number(payload.center.lat).toFixed(5) + " N, " + Number(payload.center.lon).toFixed(5) + " E";
+            buildMapSvg({ fleet: payload.trees, gateway: payload.gateway });
+          }
+        })
+        .catch(function () {})
+        .finally(pollLoop);
+    })();
+  </script>
+</body>
+</html>

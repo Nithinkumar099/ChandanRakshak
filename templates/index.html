@@ -1,1086 +1,2374 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SylvaGuard — Tree Anti-Poaching Vibration Monitor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ChandhanRakshak — Live 3D Vibration Monitor</title>
   <style>
     :root {
-      --bg-base: #070d0a;
-      --bg-panel: #0e1813;
-      --bg-panel-alt: #13211a;
-      --border: #1e3529;
-      --text-main: #e6f2ec;
-      --text-muted: #8aa899;
-      --accent-green: #22c55e;
-      --accent-emerald: #10b981;
-      --accent-amber: #f59e0b;
-      --accent-orange: #f97316;
-      --accent-red: #ef4444;
-      --accent-cyan: #38bdf8;
-      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
-      --font-mono: "Cascadia Code", Consolas, "Courier New", monospace;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+
+      /* Default Dark Midnight Command Theme */
+      --bg-page: #040914;
+      --bg-glass: rgba(9, 23, 42, 0.78);
+      --bg-glass-strong: rgba(6, 15, 29, 0.92);
+      --bg-subtle: rgba(19, 36, 61, 0.65);
+      --border: rgba(148, 163, 184, 0.20);
+      --border-glow: rgba(16, 185, 129, 0.28);
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+
+      --safe: #10B981;
+      --sawing: #F59E0B;
+      --axe: #EF4444;
+      --tamper: #C084FC;
+      --gold: #D4AF37;
+      --teal: #14B8A6;
+
+      --safe-bg: rgba(16, 185, 129, 0.14);
+      --sawing-bg: rgba(245, 158, 11, 0.16);
+      --axe-bg: rgba(239, 68, 68, 0.18);
+      --tamper-bg: rgba(192, 132, 252, 0.18);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    html[data-theme="light"] {
+      --bg-page: #DCEBF5;
+      --bg-glass: rgba(255, 255, 255, 0.86);
+      --bg-glass-strong: rgba(248, 250, 252, 0.96);
+      --bg-subtle: rgba(226, 232, 240, 0.76);
+      --border: rgba(15, 23, 42, 0.14);
+      --border-glow: rgba(5, 150, 105, 0.25);
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #64748B;
+
+      --safe: #059669;
+      --sawing: #D97706;
+      --axe: #DC2626;
+      --tamper: #9333EA;
+      --gold: #B45309;
+      --teal: #0D9488;
+
+      --safe-bg: rgba(5, 150, 105, 0.12);
+      --sawing-bg: rgba(217, 119, 6, 0.14);
+      --axe-bg: rgba(220, 38, 38, 0.14);
+      --tamper-bg: rgba(147, 51, 234, 0.13);
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
     }
 
-    body {
-      background: radial-gradient(circle at top right, #0f2218 0%, var(--bg-base) 55%);
-      color: var(--text-main);
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
       font-family: var(--font-sans);
-      min-height: 100vh;
-      line-height: 1.4;
-      padding: 16px;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
     }
 
-    .container {
-      max-width: 1380px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    #scene-canvas {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      display: block; cursor: grab; touch-action: none;
     }
+    #scene-canvas:active { cursor: grabbing; }
 
-    /* Header */
-    .header {
-      background: var(--bg-panel);
+    .glass {
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+    .mono { font-family: var(--font-mono); }
+
+    /* Pulsing Critical Screen Edge Vignette */
+    #threat-edge {
+      position: fixed; inset: 0; pointer-events: none; z-index: 15;
+      opacity: 0; transition: opacity 0.35s ease;
+    }
+    #threat-edge.axe {
+      opacity: 1;
+      box-shadow: inset 0 0 85px rgba(239, 68, 68, 0.36);
+      animation: edgePulse 1.1s ease-in-out infinite;
+    }
+    #threat-edge.sawing {
+      opacity: 0.7;
+      box-shadow: inset 0 0 65px rgba(245, 158, 11, 0.25);
+    }
+    #threat-edge.tamper {
+      opacity: 0.75;
+      box-shadow: inset 0 0 70px rgba(192, 132, 252, 0.28);
+    }
+    @keyframes edgePulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
     }
 
-    .brand-group {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+    /* Slim Top Header Bar */
+    .topbar {
+      position: fixed; top: 12px; left: 12px; right: 12px; height: 52px;
+      border-radius: 14px; display: flex; align-items: center;
+      justify-content: space-between; padding: 0 14px; gap: 10px; z-index: 40;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(212,175,55,0.24));
+      border: 1px solid rgba(16,185,129,0.42);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      animation: logoGlow 3.2s ease-in-out infinite;
+    }
+    @keyframes logoGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.25); }
+      50% { box-shadow: 0 0 14px 2px rgba(212,175,55,0.32); }
+    }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.015em; }
+    .brand-sub { font-size: 10.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .global-status {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      border: 1px solid var(--safe); background: var(--safe-bg); color: var(--safe);
+      cursor: pointer; transition: all 0.25s ease; white-space: nowrap; font-family: var(--font-sans);
+    }
+    .global-status.sawing { border-color: var(--sawing); background: var(--sawing-bg); color: var(--sawing); }
+    .global-status.axe { border-color: var(--axe); background: var(--axe-bg); color: var(--axe); animation: pillPulse 1.1s infinite; }
+    .global-status.tamper { border-color: var(--tamper); background: var(--tamper-bg); color: var(--tamper); animation: pillPulse 1.4s infinite; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 9px currentColor; flex-shrink: 0; }
+    @keyframes pillPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+
+    .header-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-primary);
+      font-size: 11px; font-weight: 650; font-family: var(--font-sans);
+      cursor: pointer; transition: all 0.18s; white-space: nowrap;
+    }
+    .pill-btn:hover { border-color: var(--teal); transform: translateY(-1px); }
+    .pill-btn.active { border-color: var(--teal); color: var(--teal); background: rgba(20,184,166,0.14); }
+    .icon-btn {
+      width: 33px; height: 33px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-primary);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.18s;
+    }
+    .icon-btn:hover { border-color: var(--teal); }
+    .icon-btn.active { border-color: var(--gold); color: var(--gold); }
+
+    /* Popover */
+    .popover {
+      position: fixed; top: 72px; right: 12px; width: 320px;
+      border-radius: 14px; padding: 14px; z-index: 60; display: none; font-size: 11.5px; line-height: 1.45;
+    }
+    .popover.open { display: block; }
+    .popover h4 { font-size: 13px; font-weight: 750; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .popover-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+    .popover-row:last-child { border-bottom: none; }
+
+    /* Left Compact KPI & Demo Cycle Stack */
+    .left-stack {
+      position: fixed; top: 76px; left: 12px; width: 256px;
+      display: flex; flex-direction: column; gap: 8px; z-index: 30;
+    }
+    .kpi-card { border-radius: 13px; padding: 10px 12px; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .metric-box {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 9px; cursor: pointer; transition: border-color 0.2s, transform 0.15s;
+    }
+    .metric-box:hover { border-color: var(--teal); transform: translateY(-1px); }
+    .metric-label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); font-weight: 700; }
+    .metric-val { font-size: 18px; font-weight: 800; margin-top: 2px; line-height: 1.1; }
+    .metric-sub { font-size: 9.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .demo-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 6px; }
+    .switch-label { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--text-secondary); cursor: pointer; }
+    .demo-controls { display: flex; gap: 6px; margin-bottom: 6px; }
+    .demo-btn {
+      flex: 1; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-primary); font-size: 11px; font-weight: 650;
+      cursor: pointer; font-family: var(--font-sans); transition: all 0.18s;
+    }
+    .demo-btn:hover { border-color: var(--teal); }
+    .progress-track { width: 100%; height: 4px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--safe), var(--gold)); transition: width 0.08s linear; }
+
+    .filter-row { display: flex; gap: 5px; }
+    .filter-chip {
+      flex: 1; padding: 5px 6px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-secondary); font-size: 10.5px; font-weight: 650;
+      cursor: pointer; font-family: var(--font-sans); transition: all 0.18s;
+    }
+    .filter-chip.active { color: var(--text-primary); border-color: var(--teal); background: rgba(20,184,166,0.16); }
+
+    /* Right Translucent Inspector Card */
+    .inspector-toggle { position: fixed; top: 76px; right: 12px; z-index: 35; display: none; }
+    .inspector {
+      position: fixed; top: 76px; right: 12px; width: 304px;
+      border-radius: 14px; padding: 13px; z-index: 32;
+      display: flex; flex-direction: column; gap: 9px;
+      max-height: calc(100vh - 140px); overflow-y: auto;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .inspector.collapsed { transform: translateX(330px); opacity: 0; pointer-events: none; }
+    .insp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .insp-id { font-size: 18px; font-weight: 800; line-height: 1.1; }
+    .insp-species { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+    .badge {
+      display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px;
+      font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; font-family: var(--font-mono);
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-secondary); white-space: nowrap;
+    }
+    .badge.hw { border-color: rgba(212,175,55,0.55); color: var(--gold); background: rgba(212,175,55,0.14); }
+
+    /* Compact Pinned Live Track · TREE-001 Strip */
+    .live-track {
+      background: var(--bg-glass-strong); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 9px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .lt-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .lt-title { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; font-family: var(--font-mono); color: var(--text-primary); }
+    .lt-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--safe); box-shadow: 0 0 7px currentColor; flex-shrink: 0; animation: ltPulse 1.6s ease-in-out infinite; }
+    .lt-dot.is-wait { background: var(--sawing); animation: none; }
+    .lt-dot.is-err { background: var(--axe); }
+    @keyframes ltPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .lt-meta { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; font-size: 9.5px; font-family: var(--font-mono); color: var(--text-secondary); }
+    .lt-pill { padding: 1px 6px; border-radius: 999px; font-weight: 700; border: 1px solid var(--safe); background: var(--safe-bg); color: var(--safe); font-size: 9.5px; }
+    .lt-pill.sawing { border-color: var(--sawing); background: var(--sawing-bg); color: var(--sawing); }
+    .lt-pill.axe { border-color: var(--axe); background: var(--axe-bg); color: var(--axe); }
+    .lt-pill.tamper { border-color: var(--tamper); background: var(--tamper-bg); color: var(--tamper); }
+    .lt-pill.offline { border-color: var(--border); background: var(--bg-subtle); color: var(--text-muted); }
+    .lt-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .lt-btn {
+      flex: 1; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-primary); font-size: 10px; font-weight: 650;
+      cursor: pointer; font-family: var(--font-sans); transition: all 0.15s;
+    }
+    .lt-btn:hover { border-color: var(--teal); }
+    .lt-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(212,175,55,0.14); }
+    .lt-fault { font-size: 9.5px; color: var(--sawing); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: none; }
+    .lt-fault.err { color: var(--axe); }
+
+    .verdict-box {
+      border-radius: 10px; padding: 8px 10px;
+      border: 1px solid var(--safe); background: var(--safe-bg); color: var(--safe);
+    }
+    .verdict-box.sawing { border-color: var(--sawing); background: var(--sawing-bg); color: var(--sawing); }
+    .verdict-box.axe { border-color: var(--axe); background: var(--axe-bg); color: var(--axe); }
+    .verdict-box.tamper { border-color: var(--tamper); background: var(--tamper-bg); color: var(--tamper); }
+    .verdict-title { font-size: 12.5px; font-weight: 750; }
+    .verdict-hint { font-size: 10.5px; color: var(--text-primary); opacity: 0.88; margin-top: 2px; line-height: 1.35; }
+
+    /* Embedded Mini Seismograph */
+    .mini-seismo-wrap {
+      background: var(--bg-glass-strong); border: 1px solid var(--border);
+      border-radius: 9px; padding: 6px 8px;
+    }
+    .mini-seismo-head { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-secondary); margin-bottom: 3px; font-weight: 650; }
+    #mini-seismo { width: 100%; height: 42px; display: block; border-radius: 4px; }
+
+    .conf-row { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-secondary); margin-bottom: 4px; }
+    .conf-track { width: 100%; height: 7px; border-radius: 99px; background: var(--bg-subtle); overflow: visible; position: relative; }
+    .conf-fill { height: 100%; border-radius: 99px; background: var(--safe); transition: width 0.25s ease, background 0.25s ease; position: relative; }
+    .conf-fill::after {
+      content: ""; position: absolute; right: -3px; top: 50%; transform: translateY(-50%);
+      width: 9px; height: 9px; border-radius: 50%; background: inherit; box-shadow: 0 0 8px currentColor;
     }
 
-    .brand-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .meta-item { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; }
+    .meta-item.full { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .meta-k { font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); font-weight: 700; }
+    .meta-v { font-size: 11px; font-weight: 650; font-family: var(--font-mono); margin-top: 1px; }
+    .copy-btn {
+      padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-glass-strong); color: var(--text-primary);
+      font-size: 10px; font-weight: 650; cursor: pointer;
     }
+    .copy-btn:hover { border-color: var(--teal); }
 
-    .conn-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--bg-panel-alt);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .action-btn {
+      padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-primary); font-size: 11px; font-weight: 650;
+      cursor: pointer; font-family: var(--font-sans); transition: all 0.18s;
     }
+    .action-btn:hover { border-color: var(--teal); }
+    .action-btn.primary { border-color: var(--safe); background: var(--safe-bg); color: var(--safe); }
+    .action-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 
-    .conn-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--accent-red);
-      box-shadow: 0 0 8px var(--accent-red);
+    /* Bottom-Left Camera Controls & Compass */
+    .cam-widgets {
+      position: fixed; left: 12px; bottom: 58px;
+      display: flex; align-items: flex-end; gap: 8px; z-index: 25; pointer-events: none;
     }
+    .compass { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative; }
+    .compass-needle { width: 2px; height: 22px; background: linear-gradient(to bottom, #EF4444 50%, #94A3B8 50%); border-radius: 2px; }
+    .compass-n { position: absolute; top: 2px; font-size: 8.5px; font-weight: 800; color: #EF4444; font-family: var(--font-mono); }
+    .scale-bar { padding: 4px 8px; border-radius: 8px; font-size: 9.5px; font-family: var(--font-mono); color: var(--text-secondary); }
+    .scale-line { width: 52px; height: 3px; border-left: 2px solid var(--text-secondary); border-right: 2px solid var(--text-secondary); border-bottom: 2px solid var(--text-secondary); margin-bottom: 2px; }
 
-    .conn-dot.online {
-      background: var(--accent-green);
-      box-shadow: 0 0 8px var(--accent-green);
+    .camera-pill {
+      position: fixed; left: 12px; bottom: 12px; border-radius: 12px; padding: 4px;
+      display: flex; align-items: center; gap: 3px; z-index: 30;
     }
-
-    .tree-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
+    .cam-btn {
+      padding: 5px 8px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--text-primary); font-size: 10.5px; font-weight: 650;
+      cursor: pointer; font-family: var(--font-sans); transition: all 0.15s; white-space: nowrap;
     }
+    .cam-btn:hover { background: var(--bg-subtle); border-color: var(--border); }
+    .cam-btn.active { background: rgba(20,184,166,0.18); border-color: var(--teal); color: var(--teal); }
 
-    .tree-meta span strong {
-      color: var(--text-main);
+    /* Bottom Collapsible Diagnostics & Activity Drawer */
+    .drawer {
+      position: fixed; right: 12px; bottom: 12px; left: 410px;
+      max-width: 960px; margin-left: auto; border-radius: 14px;
+      z-index: 34; overflow: hidden;
     }
-
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+    .drawer-header {
+      height: 36px; padding: 0 12px; display: flex; align-items: center;
+      justify-content: space-between; cursor: pointer; font-size: 11.5px; font-weight: 700;
+      border-bottom: 1px solid transparent;
     }
-
-    button {
-      font-family: var(--font-sans);
-      font-size: 0.83rem;
-      font-weight: 600;
-      padding: 8px 13px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg-panel-alt);
-      color: var(--text-main);
-      cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    .drawer.open .drawer-header { border-bottom-color: var(--border); }
+    .drawer-body {
+      display: none; padding: 10px 12px 12px;
+      grid-template-columns: 1.05fr 1.05fr 1.15fr; gap: 10px;
     }
-
-    button:hover {
-      border-color: #36614c;
-      background: #182b21;
+    .drawer.open .drawer-body { display: grid; }
+    .chart-card {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 5px; min-width: 0;
     }
+    .chart-title { font-size: 10px; font-weight: 700; color: var(--text-secondary); display: flex; justify-content: space-between; align-items: center; }
+    .chart-canvas { width: 100%; height: 96px; display: block; border-radius: 6px; }
+    .stat-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .stat-chip { font-size: 9px; font-family: var(--font-mono); padding: 2px 5px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg-glass-strong); color: var(--text-primary); }
 
-    button:active {
-      transform: translateY(1px);
+    .feed-list { height: 122px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+    .feed-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 4px 6px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg-glass-strong); font-size: 10px; cursor: pointer;
     }
+    .feed-item:hover { border-color: var(--teal); }
+    .feed-empty { font-size: 10.5px; color: var(--text-muted); text-align: center; padding: 34px 8px; }
 
-    button.btn-audio.active {
-      background: rgba(16, 185, 129, 0.18);
-      border-color: var(--accent-emerald);
-      color: #6ee7b7;
+    .hover-tooltip {
+      position: fixed; pointer-events: none; z-index: 50; padding: 5px 10px;
+      border-radius: 8px; font-size: 11px; font-weight: 650; display: none;
+      white-space: nowrap; transform: translate(-50%, -140%);
     }
+    .hover-tooltip.show { display: block; }
 
-    button.btn-ack {
-      border-color: rgba(239, 68, 68, 0.45);
-      background: rgba(239, 68, 68, 0.12);
-      color: #fca5a5;
+    @media (max-width: 1120px) {
+      .drawer { left: 12px; bottom: 54px; max-width: none; }
+      .cam-widgets { bottom: 98px; }
     }
-
-    button.btn-ack:hover {
-      background: rgba(239, 68, 68, 0.24);
-    }
-
-    /* Status Banner */
-    .status-banner {
-      border-radius: 12px;
-      padding: 14px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      border: 1px solid var(--border);
-      transition: background 0.2s ease, border-color 0.2s ease;
-    }
-
-    .status-banner.state-SAFE {
-      background: linear-gradient(90deg, rgba(22, 101, 52, 0.35), rgba(14, 24, 19, 0.9));
-      border-color: rgba(34, 197, 94, 0.5);
-    }
-
-    .status-banner.state-MONITORING {
-      background: linear-gradient(90deg, rgba(180, 83, 9, 0.38), rgba(14, 24, 19, 0.9));
-      border-color: rgba(245, 158, 11, 0.65);
-    }
-
-    .status-banner.state-TAMPER {
-      background: linear-gradient(90deg, rgba(194, 65, 12, 0.45), rgba(14, 24, 19, 0.9));
-      border-color: rgba(249, 115, 22, 0.75);
-    }
-
-    .status-banner.state-ALERT {
-      background: linear-gradient(90deg, rgba(185, 28, 28, 0.55), rgba(45, 10, 10, 0.92));
-      border-color: var(--accent-red);
-      animation: alertPulse 1.1s infinite ease-in-out;
-    }
-
-    @keyframes alertPulse {
-      0%, 100% {
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45);
-      }
-      50% {
-        box-shadow: 0 0 22px 3px rgba(239, 68, 68, 0.55);
-      }
-    }
-
-    .banner-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .state-badge {
-      font-family: var(--font-mono);
-      font-weight: 800;
-      font-size: 0.86rem;
-      padding: 4px 11px;
-      border-radius: 6px;
-      letter-spacing: 0.06em;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid currentColor;
-    }
-
-    .state-SAFE .state-badge { color: #4ade80; }
-    .state-MONITORING .state-badge { color: #fbbf24; }
-    .state-TAMPER .state-badge { color: #fb923c; }
-    .state-ALERT .state-badge { color: #f87171; }
-
-    .banner-text {
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-    }
-
-    .banner-right {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-family: var(--font-mono);
-      font-size: 0.84rem;
-      color: var(--text-muted);
-    }
-
-    .banner-right strong {
-      color: var(--text-main);
-    }
-
-    /* Metric Cards */
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .metric-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .metric-label {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-    }
-
-    .metric-value {
-      font-family: var(--font-mono);
-      font-size: 1.45rem;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .metric-sub {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-    }
-
-    /* Visualization Grid */
-    .viz-grid {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 12px;
-    }
-
-    .panel {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-    }
-
-    .panel-title {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .panel-subtitle {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-    }
-
-    canvas {
-      width: 100%;
-      height: 220px;
-      display: block;
-      background: #060b08;
-      border: 1px solid #182b21;
-      border-radius: 8px;
-    }
-
-    /* Classifier Progress Bars */
-    .prob-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      margin-top: 6px;
-    }
-
-    .prob-item {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .prob-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-
-    .prob-pct {
-      font-family: var(--font-mono);
-      color: var(--text-muted);
-    }
-
-    .prob-track {
-      width: 100%;
-      height: 12px;
-      border-radius: 999px;
-      background: #08100c;
-      border: 1px solid #1b3126;
-      overflow: hidden;
-    }
-
-    .prob-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      transition: width 0.2s ease;
-    }
-
-    .fill-normal { background: linear-gradient(90deg, #16a34a, #4ade80); }
-    .fill-sawing { background: linear-gradient(90deg, #d97706, #fbbf24); }
-    .fill-axe { background: linear-gradient(90deg, #dc2626, #f87171); }
-
-    .prob-meta {
-      margin-top: auto;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--font-mono);
-    }
-
-    /* Bottom Grid: FFT + Alert Log */
-    .bottom-grid {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 12px;
-    }
-
-    .legend-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    .legend-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .swatch {
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-    }
-
-    /* Table */
-    .table-wrap {
-      overflow-x: auto;
-      max-height: 235px;
-      overflow-y: auto;
-      border: 1px solid #182b21;
-      border-radius: 8px;
-      background: #060b08;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-      text-align: left;
-    }
-
-    th, td {
-      padding: 8px 10px;
-      border-bottom: 1px solid #14251c;
-      white-space: nowrap;
-    }
-
-    th {
-      position: sticky;
-      top: 0;
-      background: #0c1712;
-      color: var(--text-muted);
-      font-weight: 600;
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    td {
-      font-family: var(--font-mono);
-    }
-
-    .sev-CRITICAL {
-      color: #fca5a5;
-      font-weight: 700;
-    }
-
-    .sev-HIGH {
-      color: #fdba74;
-      font-weight: 700;
-    }
-
-    .empty-row {
-      text-align: center;
-      color: var(--text-muted);
-      font-family: var(--font-sans);
-      padding: 26px 10px;
-    }
-
-    @media (max-width: 1080px) {
-      .metrics-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-      .viz-grid,
-      .bottom-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 640px) {
-      .metrics-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+    @media (max-width: 860px) {
+      .brand-sub { display: none; }
+      .left-stack { width: 215px; }
+      .inspector-toggle { display: inline-flex; }
+      .inspector { top: 118px; width: min(300px, calc(100vw - 24px)); }
+      .drawer-body { grid-template-columns: 1fr; max-height: 46vh; overflow-y: auto; }
+      .camera-pill { max-width: calc(100vw - 24px); overflow-x: auto; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Top Header -->
-    <header class="header">
-      <div class="brand-group">
-        <div class="brand-title">
-          <span>SylvaGuard Anti-Poaching Monitor</span>
-          <span class="conn-pill">
-            <span id="connDot" class="conn-dot"></span>
-            <span id="modeBadge">--</span>
-            <span id="connText">Connecting...</span>
-          </span>
+  <canvas id="scene-canvas" aria-label="ChandhanRakshak Interactive 3D Plantation"></canvas>
+  <div id="threat-edge"></div>
+
+  <!-- Top Glassmorphic Header -->
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L4 5.5V11.2C4 16.3 7.4 20.9 12 22.3C16.6 20.9 20 16.3 20 11.2V5.5L12 2Z" stroke="#10B981" stroke-width="1.8" fill="rgba(16,185,129,0.16)"/>
+          <path d="M12 6.8L8.4 11.9H10.7L9.2 15.6H14.8L13.3 11.9H15.6L12 6.8Z" fill="#D4AF37"/>
+          <rect x="11.3" y="15.4" width="1.4" height="3.2" rx="0.4" fill="#D4AF37"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">ChandhanRakshak</span>
+        <span class="brand-sub">YIT Moodbidri · 10-Tree Live 3D Monitor</span>
+      </div>
+    </div>
+
+    <button id="global-status-btn" class="global-status" type="button" title="Jump camera to active threat">
+      <span class="status-dot"></span>
+      <span id="global-status-text">All 10 Trees Safe</span>
+    </button>
+
+    <div class="header-actions">
+      <button id="info-btn" class="pill-btn" type="button" title="Hardware & offline architecture details">
+        <span class="status-dot" style="color:var(--teal);width:6px;height:6px;"></span>
+        <span>DEMO · 200 Hz</span>
+      </button>
+      <button id="labels-btn" class="pill-btn" type="button" title="Show all 3D tree labels">Labels</button>
+      <button id="sound-btn" class="icon-btn" type="button" title="Toggle Web Audio alert chimes (starts muted-safe)" aria-label="Toggle Sound">
+        <svg id="sound-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+      <button id="motion-btn" class="icon-btn" type="button" title="Toggle Reduced Motion accessibility mode" aria-label="Toggle Reduced Motion">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+        </svg>
+      </button>
+      <button id="theme-btn" class="icon-btn" type="button" title="Toggle Light / Projector Mode (T)" aria-label="Toggle Theme">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Info Popover -->
+  <aside id="info-popover" class="popover glass">
+    <h4>
+      <span>ChandhanRakshak System Spec</span>
+      <button id="info-close" class="copy-btn" type="button">Close</button>
+    </h4>
+    <div class="popover-row"><span style="color:var(--text-secondary)">Mode</span><span class="mono">100% Offline (0 CDNs)</span></div>
+    <div class="popover-row"><span style="color:var(--text-secondary)">Hardware Node</span><span class="mono">Uno R3 + ADXL345 + HC-05</span></div>
+    <div class="popover-row"><span style="color:var(--text-secondary)">Telemetry Link</span><span class="mono">57600 baud · ~200 Hz</span></div>
+    <div class="popover-row"><span style="color:var(--text-secondary)">Field Roadmap</span><span class="mono">IN865 LoRaWAN (G.S.R. 853E)</span></div>
+    <div class="popover-row"><span style="color:var(--text-secondary)">YIT Plot</span><span class="mono">13.04475°N, 74.97804°E</span></div>
+    <div class="popover-row"><span style="color:var(--text-secondary)">Shortcuts</span><span class="mono">Space N O T R D</span></div>
+  </aside>
+
+  <!-- Left Compact KPI & Demo Cycle Stack -->
+  <section class="left-stack">
+    <div class="kpi-card glass">
+      <div class="kpi-grid">
+        <div class="metric-box" id="metric-fleet" title="Reset view to all 10 trees">
+          <div class="metric-label">Fleet Health</div>
+          <div class="metric-val" style="color:var(--safe);">10 / 10</div>
+          <div class="metric-sub">1 Live HW · 9 SIM</div>
         </div>
-        <div class="tree-meta">
-          <span>ID: <strong id="treeId">{{ tree.tree_id }}</strong></span>
-          <span>Species: <strong id="treeSpecies">{{ tree.species }}</strong></span>
-          <span>GPS: <strong id="treeGps">{{ tree.gps }}</strong></span>
-        </div>
-      </div>
-
-      <div class="header-actions">
-        <button id="btnAudio" class="btn-audio" type="button">Enable Alarm Audio</button>
-        <button id="btnCalibrate" type="button">Calibrate Tilt Baseline</button>
-        <button id="btnAck" class="btn-ack" type="button">Acknowledge Alert</button>
-      </div>
-    </header>
-
-    <!-- Status Banner -->
-    <section id="statusBanner" class="status-banner state-SAFE">
-      <div class="banner-left">
-        <span id="stateBadge" class="state-badge">SAFE</span>
-        <span id="alertLabel" class="banner-text">Initializing telemetry stream...</span>
-      </div>
-      <div class="banner-right">
-        <span>Rate: <strong id="hzReadout">0.0 / 200 Hz</strong></span>
-        <span>Classifier: <strong id="modelSource">--</strong></span>
-      </div>
-    </section>
-
-    <!-- 5 DSP & Tilt Metric Cards -->
-    <section class="metrics-grid">
-      <div class="metric-card">
-        <span class="metric-label">RMS Energy (g)</span>
-        <span id="mRms" class="metric-value">0.000</span>
-        <span class="metric-sub">Dynamic vector RMS</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">Peak Spike (g)</span>
-        <span id="mPeak" class="metric-value">0.000</span>
-        <span class="metric-sub">Max window excursion</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">Dominant Freq (Hz)</span>
-        <span id="mFreq" class="metric-value">0.0</span>
-        <span class="metric-sub">Peak spectral bin</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">High-Band Energy</span>
-        <span id="mHighBand" class="metric-value">0.0000</span>
-        <span class="metric-sub" id="mHighBandSub">30-100 Hz PSD (g²)</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">Tilt Shift (°)</span>
-        <span id="mTilt" class="metric-value">0.0°</span>
-        <span class="metric-sub">Tamper threshold &gt; 30°</span>
-      </div>
-    </section>
-
-    <!-- Live Waveform + AI Probability Bars -->
-    <section class="viz-grid">
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">Live Dynamic Vibration Waveform</span>
-          <span id="waveScale" class="panel-subtitle">Scale: ±0.25 g</span>
-        </div>
-        <canvas id="waveformCanvas"></canvas>
-      </div>
-
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">AI Threat Classification</span>
-          <span id="predClassLabel" class="panel-subtitle">Prediction: NORMAL</span>
-        </div>
-
-        <div class="prob-list">
-          <div class="prob-item">
-            <div class="prob-row">
-              <span>Normal / Wind</span>
-              <span id="pctNormal" class="prob-pct">0.0%</span>
-            </div>
-            <div class="prob-track">
-              <div id="barNormal" class="prob-fill fill-normal"></div>
-            </div>
-          </div>
-
-          <div class="prob-item">
-            <div class="prob-row">
-              <span>Sawing</span>
-              <span id="pctSawing" class="prob-pct">0.0%</span>
-            </div>
-            <div class="prob-track">
-              <div id="barSawing" class="prob-fill fill-sawing"></div>
-            </div>
-          </div>
-
-          <div class="prob-item">
-            <div class="prob-row">
-              <span>Axe</span>
-              <span id="pctAxe" class="prob-pct">0.0%</span>
-            </div>
-            <div class="prob-track">
-              <div id="barAxe" class="prob-fill fill-axe"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="prob-meta">
-          <span>Confidence: <strong id="confReadout">0.0%</strong></span>
-          <span>Threat Streak: <strong id="streakReadout">0 / 2</strong></span>
+        <div class="metric-box" id="metric-alerts" title="Fly camera to active threat">
+          <div class="metric-label">Active Alerts</div>
+          <div class="metric-val" id="alert-count-val">0</div>
+          <div class="metric-sub" id="alert-count-sub">All clear</div>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- FFT Spectrum + Alert Log -->
-    <section class="bottom-grid">
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">FFT Frequency Spectrum</span>
-          <div class="legend-row">
-            <span class="legend-chip">
-              <span class="swatch" style="background: rgba(34, 197, 94, 0.55);"></span>
-              Wind (&lt;5 Hz)
-            </span>
-            <span class="legend-chip">
-              <span class="swatch" style="background: rgba(239, 68, 68, 0.55);"></span>
-              <span id="cuttingBandLegend">Cutting (30-100 Hz)</span>
-            </span>
-          </div>
-        </div>
-        <canvas id="fftCanvas"></canvas>
+    <div class="kpi-card glass">
+      <div class="demo-head">
+        <span>Sequential Demo Cycle</span>
+        <label class="switch-label" title="Auto-fly camera to next threat">
+          <input id="cam-follow-chk" type="checkbox" /> Cam Follow
+        </label>
       </div>
+      <div class="demo-controls">
+        <button id="demo-play-btn" class="demo-btn" type="button">⏸ Pause</button>
+        <button id="demo-next-btn" class="demo-btn" type="button">Next Tree ▸</button>
+      </div>
+      <div class="progress-track"><div id="demo-progress-fill" class="progress-fill"></div></div>
+    </div>
 
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">Recent Alert Log</span>
-          <span id="logCount" class="panel-subtitle">0 events</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Tree ID</th>
-                <th>Severity</th>
-                <th>Detected Event</th>
-                <th>Confidence</th>
-                <th>Peak G</th>
-              </tr>
-            </thead>
-            <tbody id="alertTableBody">
-              <tr>
-                <td colspan="6" class="empty-row">No poaching or tamper alerts recorded yet.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+    <div class="filter-row">
+      <button class="filter-chip active" data-filter="all" type="button">All (10)</button>
+      <button class="filter-chip" data-filter="alerts" type="button">Alerts</button>
+      <button class="filter-chip" data-filter="hw" type="button">Live HW</button>
+    </div>
+  </section>
+
+  <!-- Mobile Inspector Toggle -->
+  <button id="inspector-toggle-btn" class="pill-btn glass inspector-toggle" type="button">Inspector</button>
+
+  <!-- Right Floating Inspector Card -->
+  <aside id="inspector-panel" class="inspector glass">
+    <!-- Compact Live Track · TREE-001 Strip -->
+    <div id="live-track-t1" class="live-track" aria-label="Continuous TREE-001 live status">
+      <div class="lt-head">
+        <span class="lt-title"><span id="lt-dot" class="lt-dot"></span>LIVE TRACK · TREE-001</span>
+        <span id="lt-mode-badge" class="badge">DEMO · VIRTUAL</span>
       </div>
-    </section>
+      <div class="lt-meta">
+        <span id="lt-state-pill" class="lt-pill">Safe</span>
+        <span id="lt-conf">100%</span>
+        <span id="lt-hz">~200 Hz</span>
+        <span id="lt-rms">0.000g</span>
+        <span id="lt-age" style="color:var(--text-muted);">0.2s ago</span>
+      </div>
+      <div class="lt-actions">
+        <button id="lt-focus-btn" class="lt-btn" type="button" title="Fly 3D camera & Inspector to TREE-001 (Key 1)">Focus TREE-001</button>
+        <button id="lt-lock-btn" class="lt-btn" type="button" title="Pin Inspector on TREE-001 so clicks or demo cycle do not switch away">Unlocked</button>
+      </div>
+      <div id="lt-fault" class="lt-fault"></div>
+    </div>
+
+    <div class="insp-head">
+      <div>
+        <div class="insp-id mono" id="insp-id">TREE-003</div>
+        <div class="insp-species" id="insp-species">Plot A · Indian Sandalwood</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px;">
+        <span id="insp-badge" class="badge">SIM</span>
+        <button id="insp-close-btn" class="icon-btn" style="width:25px;height:25px;border-radius:7px;" type="button" title="Collapse">✕</button>
+      </div>
+    </div>
+
+    <div id="insp-verdict-box" class="verdict-box">
+      <div id="insp-verdict-title" class="verdict-title">Normal — Ambient Vibration</div>
+      <div id="insp-verdict-hint" class="verdict-hint">Monitoring continuously.</div>
+    </div>
+
+    <!-- Live Mini Seismograph -->
+    <div class="mini-seismo-wrap" id="mini-seismo-wrap">
+      <div class="mini-seismo-head">
+        <span>LIVE MINI-SEISMOGRAPH</span>
+        <span class="mono" id="mini-seismo-tag">mag_dyn · 200 Hz</span>
+      </div>
+      <canvas id="mini-seismo"></canvas>
+    </div>
+
+    <div>
+      <div class="conf-row">
+        <span id="insp-conf-label">Detection Confidence</span>
+        <span id="insp-conf-val" class="mono">89%</span>
+      </div>
+      <div class="conf-track"><div id="insp-conf-fill" class="conf-fill" style="width:89%;"></div></div>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item full">
+        <div>
+          <div class="meta-k" id="meta-k-gps">GPS Coordinates</div>
+          <div id="insp-gps" class="meta-v">13.04478, 74.97807</div>
+        </div>
+        <button id="copy-gps-btn" class="copy-btn" type="button">Copy</button>
+      </div>
+      <div class="meta-item"><div class="meta-k" id="meta-k-1">Tilt Angle</div><div id="insp-tilt" class="meta-v">1.4°</div></div>
+      <div class="meta-item"><div class="meta-k" id="meta-k-2">Sample Rate</div><div id="insp-rate" class="meta-v">~200 Hz</div></div>
+      <div class="meta-item"><div class="meta-k" id="meta-k-3">Last Packet</div><div id="insp-age" class="meta-v">0.2s ago</div></div>
+      <div class="meta-item"><div class="meta-k" id="meta-k-4">Plot Zone</div><div id="insp-plot" class="meta-v">Plot A</div></div>
+    </div>
+
+    <div id="tree-actions">
+      <div class="action-row">
+        <button id="ack-btn" class="action-btn primary" type="button">Acknowledge</button>
+        <button id="calibrate-btn" class="action-btn" type="button">Calibrate Tilt</button>
+      </div>
+    </div>
+
+    <div id="gw-actions" style="display:none;">
+      <div class="action-row">
+        <button id="gw-radar-btn" class="action-btn primary" type="button">Radar Sweep: ON</button>
+        <button id="gw-clear-btn" class="action-btn" type="button">All Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Compass & Scale Bar -->
+  <div class="cam-widgets">
+    <div class="compass glass"><span class="compass-n">N</span><div id="compass-needle" class="compass-needle"></div></div>
+    <div class="scale-bar glass"><div class="scale-line"></div><span id="scale-label">~10 m</span></div>
   </div>
+
+  <!-- Bottom-Left Camera Controls Pill -->
+  <nav class="camera-pill glass" aria-label="Camera Presets">
+    <button class="cam-btn" id="cam-zoom-in" type="button">+</button>
+    <button class="cam-btn" id="cam-zoom-out" type="button">−</button>
+    <button class="cam-btn active" id="cam-overview" type="button">Overview</button>
+    <button class="cam-btn" id="cam-low" type="button">Low Forest</button>
+    <button class="cam-btn" id="cam-top" type="button">Top-Down</button>
+    <button class="cam-btn active" id="cam-orbit" type="button">Auto-Orbit</button>
+    <button class="cam-btn" id="cam-reset" type="button">Reset</button>
+  </nav>
+
+  <!-- Collapsible Bottom Technical Diagnostics & Activity Feed Drawer -->
+  <section id="drawer" class="drawer glass">
+    <div id="drawer-toggle" class="drawer-header">
+      <span>▸ Technical Diagnostics &amp; Activity Feed (Waveform · 40-Bin FFT · Timeline)</span>
+      <span id="drawer-hint" class="mono" style="font-size:10px;color:var(--text-secondary);">D · Expand</span>
+    </div>
+    <div class="drawer-body">
+      <div class="chart-card">
+        <div class="chart-title">
+          <span>Live Vibration Waveform (1s Rolling)</span>
+          <span class="mono" style="color:var(--teal);">200 Hz</span>
+        </div>
+        <canvas id="waveform-canvas" class="chart-canvas"></canvas>
+        <div class="stat-chips">
+          <span class="stat-chip" id="chip-rms">rms_dyn: 0.02</span>
+          <span class="stat-chip" id="chip-peak">peak_dyn: 0.05</span>
+          <span class="stat-chip" id="chip-crest">crest: 2.1</span>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">
+          <span>Peak-Compressed FFT (0–100 Hz)</span>
+          <span class="mono" style="color:var(--gold);">30–100 Hz Band</span>
+        </div>
+        <canvas id="fft-canvas" class="chart-canvas"></canvas>
+        <div class="stat-chips">
+          <span class="stat-chip" id="chip-dom">dom_freq: 2.4</span>
+          <span class="stat-chip" id="chip-hl">high_low: 0.14</span>
+          <span class="stat-chip" id="chip-hz">achieved: 200Hz</span>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">
+          <span>Recent Activity Feed</span>
+          <button id="feed-clear-btn" class="copy-btn" type="button">Clear</button>
+        </div>
+        <div id="feed-list" class="feed-list">
+          <div class="feed-empty">No suspicious vibrations recorded yet — monitoring is active.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="hover-tooltip" class="hover-tooltip glass"></div>
 
   <script>
     (function () {
-      "use strict";
+      'use strict';
 
-      let audioEnabled = false;
-      let audioCtx = null;
-      let activeSiren = null;
-      let lastAlertActive = false;
+      /* =======================================================================
+         1. YIT MOODBIDRI COORDINATES (cos(13.04°) longitudinal scaling)
+         ======================================================================= */
+      const REF_LAT = 13.04474, REF_LON = 74.97796;
+      const COS_LAT = Math.cos((13.04 * Math.PI) / 180);
+      const M_LAT = 111320, M_LON = 111320 * COS_LAT;
+      const gpsToWorld = (lat, lon) => ({ x: (lon - REF_LON) * M_LON, z: -(lat - REF_LAT) * M_LAT });
 
-      const el = {
-        connDot: document.getElementById("connDot"),
-        modeBadge: document.getElementById("modeBadge"),
-        connText: document.getElementById("connText"),
-        treeId: document.getElementById("treeId"),
-        treeSpecies: document.getElementById("treeSpecies"),
-        treeGps: document.getElementById("treeGps"),
-        statusBanner: document.getElementById("statusBanner"),
-        stateBadge: document.getElementById("stateBadge"),
-        alertLabel: document.getElementById("alertLabel"),
-        hzReadout: document.getElementById("hzReadout"),
-        modelSource: document.getElementById("modelSource"),
-        mRms: document.getElementById("mRms"),
-        mPeak: document.getElementById("mPeak"),
-        mFreq: document.getElementById("mFreq"),
-        mHighBand: document.getElementById("mHighBand"),
-        mHighBandSub: document.getElementById("mHighBandSub"),
-        mTilt: document.getElementById("mTilt"),
-        waveScale: document.getElementById("waveScale"),
-        predClassLabel: document.getElementById("predClassLabel"),
-        pctNormal: document.getElementById("pctNormal"),
-        pctSawing: document.getElementById("pctSawing"),
-        pctAxe: document.getElementById("pctAxe"),
-        barNormal: document.getElementById("barNormal"),
-        barSawing: document.getElementById("barSawing"),
-        barAxe: document.getElementById("barAxe"),
-        confReadout: document.getElementById("confReadout"),
-        streakReadout: document.getElementById("streakReadout"),
-        cuttingBandLegend: document.getElementById("cuttingBandLegend"),
-        logCount: document.getElementById("logCount"),
-        alertTableBody: document.getElementById("alertTableBody"),
-        waveformCanvas: document.getElementById("waveformCanvas"),
-        fftCanvas: document.getElementById("fftCanvas"),
-        btnAudio: document.getElementById("btnAudio"),
-        btnCalibrate: document.getElementById("btnCalibrate"),
-        btnAck: document.getElementById("btnAck"),
+      function terrainHeight(x, z) {
+        return Math.sin(x * 0.105 + 0.35) * Math.cos(z * 0.115 - 0.25) * 0.55 +
+               Math.sin(x * 0.048 - z * 0.062) * 0.34;
+      }
+
+      const GATEWAY = {
+        id: 'GW-01', type: 'gateway', lat: 13.04473, lon: 74.97776,
+        ...gpsToWorld(13.04473, 74.97776),
+        packets: 0, radarOn: true
+      };
+      GATEWAY.y = terrainHeight(GATEWAY.x, GATEWAY.z);
+
+      const PLOT_BOUNDS = [
+        { id: 'A', label: 'PLOT A · Sandalwood', x0: -7.0, x1: 16.5, z0: -14.5, z1: -3.2, colD: '#10B981', colL: '#059669' },
+        { id: 'B', label: 'PLOT B · Red Sanders', x0: -5.5, x1: 19.5, z0: -2.0,  z1: 5.8,  colD: '#F59E0B', colL: '#D97706' },
+        { id: 'C', label: 'PLOT C · Rosewood',    x0: -5.5, x1: 15.5, z0: 7.0,   z1: 14.8, colD: '#C084FC', colL: '#9333EA' },
+        { id: 'D', label: 'PLOT D · Teak',        x0: 17.8, x1: 29.5, z0: -12.5, z1: 9.5,  colD: '#14B8A6', colL: '#0D9488' }
+      ];
+
+      function speciesVisuals(speciesName, idx) {
+        const s = String(speciesName || '').toLowerCase();
+        if (s.includes('red sanders')) {
+          const tints = [['#2E7D32','#1B5E20','#558B2F'], ['#33691E','#1B5E20','#689F38'], ['#2E7D32','#33691E','#43A047']];
+          return { shape: 'red', h: 6.8 + (idx % 3) * 0.35, r: 2.30 + (idx % 3) * 0.12, tint: tints[idx % tints.length] };
+        }
+        if (s.includes('rosewood')) {
+          const tints = [['#0F766E','#115E59','#14B8A6'], ['#047857','#065F46','#10B981']];
+          return { shape: 'rose', h: 6.6 + (idx % 2) * 0.4, r: 2.60 + (idx % 2) * 0.15, tint: tints[idx % tints.length] };
+        }
+        if (s.includes('teak')) {
+          const tints = [['#4D7C0F','#3F6212','#65A30D'], ['#3F6212','#365314','#84CC16']];
+          return { shape: 'teak', h: 7.3 + (idx % 2) * 0.5, r: 2.20 + (idx % 2) * 0.10, tint: tints[idx % tints.length] };
+        }
+        const tints = [['#16A34A','#15803D','#22C55E'], ['#15803D','#166534','#16A34A'], ['#16A34A','#14532D','#4ADE80']];
+        return { shape: 'sandal', h: 5.9 + (idx % 3) * 0.28, r: 2.18 + (idx % 3) * 0.10, tint: tints[idx % tints.length] };
+      }
+
+      function shortPlot(plotName) {
+        return String(plotName || 'A').replace(/^Plot\s+/i, '').trim() || 'A';
+      }
+
+      function shortSpecies(speciesName) {
+        return String(speciesName || 'Tree').replace(/\s*\([^)]*\)\s*/g, '').trim();
+      }
+
+      function projectFleetToSlab(gwData, fleetData) {
+        const allPts = [gwData].concat(fleetData);
+        let minLat = allPts[0].lat, maxLat = allPts[0].lat, minLon = allPts[0].lon, maxLon = allPts[0].lon;
+        for (let i = 1; i < allPts.length; i++) {
+          if (allPts[i].lat < minLat) minLat = allPts[i].lat;
+          if (allPts[i].lat > maxLat) maxLat = allPts[i].lat;
+          if (allPts[i].lon < minLon) minLon = allPts[i].lon;
+          if (allPts[i].lon > maxLon) maxLon = allPts[i].lon;
+        }
+        const cLat = (minLat + maxLat) * 0.5, cLon = (minLon + maxLon) * 0.5;
+        const spanXm = Math.max(10, (maxLon - minLon) * M_LON);
+        const spanZm = Math.max(10, (maxLat - minLat) * M_LAT);
+        // Uniform cos(13.04°) aspect-preserved scaling into the existing terrain slab
+        const fitScale = Math.min(44 / spanXm, 26 / spanZm);
+        const xCenter = 6.5, zCenter = 0.0;
+        const toSlab = (lat, lon) => {
+          const x = xCenter + (lon - cLon) * M_LON * fitScale;
+          const z = zCenter - (lat - cLat) * M_LAT * fitScale;
+          return { x, z, y: terrainHeight(x, z) };
+        };
+        return { toSlab };
+      }
+
+      const TREE_SPECS = [
+        { id: 'TREE-001', plot: 'A', species: 'Indian Sandalwood', hw: true,  lat: 13.04475, lon: 74.97804, h: 6.4, r: 2.35, shape: 'sandal', tint: ['#16A34A','#15803D','#22C55E'] },
+        { id: 'TREE-002', plot: 'A', species: 'Indian Sandalwood', hw: false, lat: 13.04520, lon: 74.97739, h: 5.8, r: 2.15, shape: 'sandal', tint: ['#15803D','#166534','#16A34A'] },
+        { id: 'TREE-003', plot: 'A', species: 'Indian Sandalwood', hw: false, lat: 13.04533, lon: 74.97816, h: 6.2, r: 2.25, shape: 'sandal', tint: ['#16A34A','#14532D','#4ADE80'] },
+        { id: 'TREE-004', plot: 'B', species: 'Red Sanders',       hw: false, lat: 13.04513, lon: 74.97889, h: 7.1, r: 2.45, shape: 'red',    tint: ['#2E7D32','#1B5E20','#558B2F'] },
+        { id: 'TREE-005', plot: 'A', species: 'Indian Sandalwood', hw: false, lat: 13.04463, lon: 74.97726, h: 6.1, r: 2.20, shape: 'sandal', tint: ['#16A34A','#15803D','#22C55E'] },
+        { id: 'TREE-006', plot: 'B', species: 'Red Sanders',       hw: false, lat: 13.04465, lon: 74.97876, h: 6.7, r: 2.25, shape: 'red',    tint: ['#2E7D32','#33691E','#43A047'] },
+        { id: 'TREE-007', plot: 'C', species: 'Rosewood',          hw: false, lat: 13.04423, lon: 74.97756, h: 7.0, r: 2.75, shape: 'rose',   tint: ['#0F766E','#115E59','#14B8A6'] },
+        { id: 'TREE-008', plot: 'C', species: 'Indian Sandalwood', hw: false, lat: 13.04430, lon: 74.97826, h: 6.6, r: 2.60, shape: 'sandal', tint: ['#047857','#065F46','#10B981'] },
+        { id: 'TREE-009', plot: 'D', species: 'Teak',              hw: false, lat: 13.04417, lon: 74.97899, h: 7.8, r: 2.30, shape: 'teak',   tint: ['#4D7C0F','#3F6212','#65A30D'] },
+        { id: 'TREE-010', plot: 'C', species: 'Red Sanders',       hw: false, lat: 13.04383, lon: 74.97796, h: 7.3, r: 2.20, shape: 'red',    tint: ['#3F6212','#365314','#84CC16'] }
+      ];
+
+      let trees = TREE_SPECS.map((t, i) => {
+        const p = gpsToWorld(t.lat, t.lon);
+        return {
+          ...t, type: 'tree', idx: i, x: p.x, z: p.z, y: terrainHeight(p.x, p.z),
+          status: 'normal', alert_state: 'SAFE', prediction: 'normal', conf: 1.0,
+          tilt: 0.0, connected: true, connection_text: '', stream_type: t.hw ? 'HARDWARE' : 'VIRTUAL',
+          achieved_hz: 200, rms_g: 0, peak_g: 0, dom_freq: 0, band_high: 0,
+          updatedAt: Date.now(), swayPhase: i * 1.17, pingFlash: 0, chopRecoil: 0,
+          nextBeat: 0.6 + (i % 5) * 0.55, screenX: 0, screenY: 0, screenR: 28
+        };
+      });
+
+      /* Decorative perimeter bushes & stones */
+      const SHRUBS = [
+        [-21, -13, 1.1], [-18, 12, 1.0], [-14, -15, 0.9], [28, 13, 1.2], [29, -15, 1.1],
+        [4, -16.5, 1.0], [11, 16.5, 1.1], [23, 16, 0.9], [-12, 15.5, 1.05], [-24, 3, 1.0]
+      ].map(([x, z, s], i) => ({ x, z, y: terrainHeight(x, z), s, kind: i % 3 === 0 ? 'rock' : 'bush' }));
+
+      /* =======================================================================
+         2. STATE, BACKEND SYNC ADAPTER & WEB AUDIO SYNTHESIZER
+         ======================================================================= */
+      const state = {
+        theme: localStorage.getItem('cr_theme') || 'dark',
+        reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        soundOn: false,
+        showAllLabels: false,
+        camFollow: false,
+        pinTree1Locked: false,
+        selectedId: 'TREE-001',
+        hoveredId: null,
+        filter: 'all',
+        demoPlaying: false,
+        demoSlotSec: 12.0,
+        demoTimer: 0,
+        demoStep: 0,
+        mode: 'DEMO',
+        sampleRate: 200,
+        modelLoaded: false,
+        achievedHz: 0,
+        apiReachable: true,
+        lastActiveCycleId: null,
+        feed: []
       };
 
-      function stopAlarmSiren() {
-        if (!activeSiren) return;
-        try {
-          activeSiren.osc.stop();
-          activeSiren.lfo.stop();
-          activeSiren.osc.disconnect();
-          activeSiren.lfo.disconnect();
-          activeSiren.lfoGain.disconnect();
-          activeSiren.filter.disconnect();
-          activeSiren.gain.disconnect();
-        } catch (_err) {}
-        activeSiren = null;
+      const liveTelemetry = {
+        waveform: [],
+        fft_freqs: [],
+        fft_power: [],
+        dsp: { rms_g: 0, peak_g: 0, dom_freq: 0, band_high: 0 },
+        achieved_hz: 0,
+        sample_rate: 200,
+        alert_label: '',
+        connection_text: '',
+        connected: true,
+        threat_streak: 0
+      };
+
+      let initialPollDone = false;
+      let coordsInitialized = false;
+      let lastAlertKey = '';
+      let lockHintUntil = 0;
+      let lockHintMsg = '';
+      const prevTreeStatus = {};
+      const prevTreeAlertState = {};
+      const seenAlertLogKeys = new Set();
+
+      const t1Live = {
+        mode: 'DEMO',
+        connected: false,
+        hw: false,
+        connectionText: 'Connecting...',
+        alertState: 'SAFE',
+        status: 'normal',
+        prediction: 'normal',
+        conf: 0,
+        achievedHz: 0,
+        sampleRate: 200,
+        rms: 0,
+        tilt: 0,
+        lastSampleSig: '',
+        lastFreshAtMs: 0
+      };
+
+      function showLockHint(msg) {
+        lockHintMsg = msg;
+        lockHintUntil = Date.now() + 2000;
+        renderTree1LiveStrip();
       }
 
-      function playReadyBlip() {
-        try {
-          if (!audioCtx) {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            audioCtx = new Ctx();
-          }
-          if (audioCtx.state === "suspended") {
-            audioCtx.resume();
-          }
-          const t0 = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(660, t0);
-          gain.gain.setValueAtTime(0.001, t0);
-          gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(t0);
-          osc.stop(t0 + 0.15);
-        } catch (_err) {}
-      }
-
-      function startAlarmSiren() {
-        if (!audioEnabled || activeSiren) return;
-
-        try {
-          if (!audioCtx) {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            audioCtx = new Ctx();
-          }
-          if (audioCtx.state === "suspended") {
-            audioCtx.resume();
-          }
-
-          const t0 = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const lfo = audioCtx.createOscillator();
-          const lfoGain = audioCtx.createGain();
-          const filter = audioCtx.createBiquadFilter();
-          const gain = audioCtx.createGain();
-
-          // Continuous ambulance siren wail (550 Hz <-> 970 Hz @ 1.35 Hz)
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(760, t0);
-
-          lfo.type = "sine";
-          lfo.frequency.setValueAtTime(1.35, t0);
-          lfoGain.gain.setValueAtTime(210, t0);
-
-          lfo.connect(lfoGain);
-          lfoGain.connect(osc.frequency);
-
-          filter.type = "lowpass";
-          filter.frequency.setValueAtTime(2600, t0);
-          filter.Q.setValueAtTime(1.8, t0);
-
-          gain.gain.setValueAtTime(0.001, t0);
-          gain.gain.exponentialRampToValueAtTime(0.25, t0 + 0.04);
-
-          osc.connect(filter);
-          filter.connect(gain);
-          gain.connect(audioCtx.destination);
-
-          osc.start(t0);
-          lfo.start(t0);
-          activeSiren = {
-            osc: osc,
-            lfo: lfo,
-            lfoGain: lfoGain,
-            filter: filter,
-            gain: gain,
-          };
-        } catch (_err) {
-          // Ignore browser autoplay restrictions until user interacts
-        }
-      }
-
-      el.btnAudio.addEventListener("click", function () {
-        audioEnabled = !audioEnabled;
-        if (audioEnabled) {
-          try {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!audioCtx) audioCtx = new Ctx();
-            if (audioCtx.state === "suspended") audioCtx.resume();
-          } catch (_err) {}
-          el.btnAudio.classList.add("active");
-          el.btnAudio.textContent = "Alarm Audio: ON";
-          if (lastAlertActive) startAlarmSiren();
-          else playReadyBlip();
-        } else {
-          stopAlarmSiren();
-          el.btnAudio.classList.remove("active");
-          el.btnAudio.textContent = "Enable Alarm Audio";
-        }
-      });
-
-      el.btnCalibrate.addEventListener("click", function () {
-        fetch("/api/calibrate", { method: "POST" }).catch(function () {});
-      });
-
-      el.btnAck.addEventListener("click", function () {
-        stopAlarmSiren();
-        fetch("/api/acknowledge", { method: "POST" }).catch(function () {});
-      });
-
-      function resizeCanvas(canvas) {
-        const dpr = window.devicePixelRatio || 1;
-        const rect = canvas.getBoundingClientRect();
-        const w = Math.max(100, Math.floor(rect.width * dpr));
-        const h = Math.max(100, Math.floor(rect.height * dpr));
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
-        }
-        const ctx = canvas.getContext("2d");
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        return { ctx: ctx, width: rect.width, height: rect.height };
-      }
-
-      function drawWaveform(samples, alertState) {
-        const info = resizeCanvas(el.waveformCanvas);
-        const ctx = info.ctx;
-        const w = info.width;
-        const h = info.height;
-
-        ctx.clearRect(0, 0, w, h);
-
-        let maxAbs = 0.15;
-        for (let i = 0; i < samples.length; i++) {
-          const a = Math.abs(samples[i]);
-          if (a > maxAbs) maxAbs = a;
-        }
-        const scaleG = Math.ceil(maxAbs * 1.18 * 20) / 20;
-        el.waveScale.textContent = "Scale: ±" + scaleG.toFixed(2) + " g";
-
-        // Horizontal grid & zero baseline
-        ctx.strokeStyle = "#162920";
-        ctx.lineWidth = 1;
-        for (let i = 1; i < 4; i++) {
-          const y = (h / 4) * i;
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(w, y);
-          ctx.stroke();
-        }
-        ctx.strokeStyle = "#2b4d3c";
-        ctx.beginPath();
-        ctx.moveTo(0, h / 2);
-        ctx.lineTo(w, h / 2);
-        ctx.stroke();
-
-        // Scale labels
-        ctx.fillStyle = "#6c8b7b";
-        ctx.font = "11px Consolas, monospace";
-        ctx.fillText("+" + scaleG.toFixed(2) + "g", 8, 14);
-        ctx.fillText("-" + scaleG.toFixed(2) + "g", 8, h - 6);
-
-        if (!samples || samples.length < 2) return;
-
-        let lineColor = "#38bdf8";
-        if (alertState === "ALERT") lineColor = "#f87171";
-        else if (alertState === "MONITORING") lineColor = "#fbbf24";
-        else if (alertState === "TAMPER") lineColor = "#fb923c";
-
-        ctx.strokeStyle = lineColor;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-
-        const stepX = w / Math.max(1, samples.length - 1);
-        for (let i = 0; i < samples.length; i++) {
-          const x = i * stepX;
-          const norm = Math.max(-1, Math.min(1, samples[i] / scaleG));
-          const y = h / 2 - norm * (h * 0.44);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-
-      function drawFft(freqs, powers, sampleRate) {
-        const info = resizeCanvas(el.fftCanvas);
-        const ctx = info.ctx;
-        const w = info.width;
-        const h = info.height;
-
-        ctx.clearRect(0, 0, w, h);
-
-        const nyquist = Math.max(10, (sampleRate || 200) / 2);
-        const padLeft = 8;
-        const padRight = 8;
-        const padTop = 12;
-        const padBottom = 22;
-        const plotW = Math.max(10, w - padLeft - padRight);
-        const plotH = Math.max(10, h - padTop - padBottom);
-
-        const freqToX = function (f) {
-          return padLeft + (Math.min(nyquist, Math.max(0, f)) / nyquist) * plotW;
-        };
-
-        // Wind floor highlight (< 5 Hz)
-        const windX1 = freqToX(0);
-        const windX2 = freqToX(Math.min(5, nyquist));
-        ctx.fillStyle = "rgba(34, 197, 94, 0.14)";
-        ctx.fillRect(windX1, padTop, Math.max(2, windX2 - windX1), plotH);
-
-        // Cutting band highlight (30-100 Hz when Nyquist allows, else 12-Nyquist)
-        const cutMin = nyquist >= 40 ? 30 : 12;
-        const cutMax = Math.min(100, nyquist);
-        if (nyquist > cutMin) {
-          el.cuttingBandLegend.textContent = "Cutting (" + cutMin + "-" + Math.round(cutMax) + " Hz)";
-          const cutX1 = freqToX(cutMin);
-          const cutX2 = freqToX(cutMax);
-          ctx.fillStyle = "rgba(239, 68, 68, 0.14)";
-          ctx.fillRect(cutX1, padTop, Math.max(2, cutX2 - cutX1), plotH);
-        }
-
-        // Baseline and axis ticks
-        ctx.strokeStyle = "#264334";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(padLeft, padTop + plotH);
-        ctx.lineTo(padLeft + plotW, padTop + plotH);
-        ctx.stroke();
-
-        ctx.fillStyle = "#7a9a89";
-        ctx.font = "11px Consolas, monospace";
-        const ticks = nyquist >= 40 ? [0, 5, 30, 60, Math.round(nyquist)] : [0, 5, 12, Math.round(nyquist)];
-        for (let i = 0; i < ticks.length; i++) {
-          const f = ticks[i];
-          const tx = freqToX(f);
-          const label = f + "Hz";
-          const offset = i === ticks.length - 1 ? -32 : i === 0 ? 0 : -12;
-          ctx.fillText(label, Math.max(padLeft, tx + offset), h - 6);
-        }
-
-        if (!freqs || !powers || freqs.length === 0) return;
-
-        let maxP = 0.05;
-        for (let i = 0; i < powers.length; i++) {
-          if (powers[i] > maxP) maxP = powers[i];
-        }
-
-        const barW = Math.max(3, (plotW / freqs.length) * 0.72);
-        for (let i = 0; i < freqs.length; i++) {
-          const f = freqs[i];
-          const p = powers[i];
-          const barH = Math.max(1, (p / maxP) * (plotH - 4));
-          const x = freqToX(f) - barW / 2;
-          const y = padTop + plotH - barH;
-
-          if (f < 5) ctx.fillStyle = "#4ade80";
-          else if (f >= cutMin && f <= cutMax) ctx.fillStyle = "#f87171";
-          else ctx.fillStyle = "#fbbf24";
-
-          ctx.fillRect(x, y, barW, barH);
-        }
-      }
-
-      function escapeHtml(text) {
-        return String(text)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
-      }
-
-      function renderAlertLog(rows) {
-        el.logCount.textContent = rows.length + (rows.length === 1 ? " event" : " events");
-        if (!rows || rows.length === 0) {
-          el.alertTableBody.innerHTML =
-            '<tr><td colspan="6" class="empty-row">No poaching or tamper alerts recorded yet.</td></tr>';
+      function selectNodeSafely(node, allowWhenLocked = false) {
+        if (!node) return;
+        if (state.pinTree1Locked && !allowWhenLocked && node.id !== 'TREE-001') {
+          showLockHint('Inspector pinned on TREE-001 — click Locked to unlock');
           return;
         }
-        let html = "";
-        for (let i = 0; i < rows.length; i++) {
-          const r = rows[i];
-          const sevClass = r.severity === "CRITICAL" ? "sev-CRITICAL" : "sev-HIGH";
-          const confPct = (Number(r.confidence || 0) * 100).toFixed(1) + "%";
-          html +=
-            "<tr>" +
-            "<td>" + escapeHtml(r.time) + "</td>" +
-            "<td>" + escapeHtml(r.tree_id) + "</td>" +
-            '<td class="' + sevClass + '">' + escapeHtml(r.severity) + "</td>" +
-            "<td>" + escapeHtml(r.event) + "</td>" +
-            "<td>" + confPct + "</td>" +
-            "<td>" + Number(r.peak_g || 0).toFixed(3) + " g</td>" +
-            "</tr>";
-        }
-        el.alertTableBody.innerHTML = html;
+        state.selectedId = node.id;
+        focusNode(node);
+        if (node.id !== 'GW-01') fetchStatusOnce();
+        updateHUD();
+        document.getElementById('inspector-panel').classList.remove('collapsed');
       }
 
-      function updateDashboard(data) {
-        if (data.connected) el.connDot.classList.add("online");
-        else el.connDot.classList.remove("online");
-
-        el.modeBadge.textContent = data.mode || "--";
-        el.connText.textContent = data.connection_text || "";
-
-        if (data.tree) {
-          el.treeId.textContent = data.tree.tree_id || "";
-          el.treeSpecies.textContent = data.tree.species || "";
-          el.treeGps.textContent = data.tree.gps || "";
-        }
-
-        const state = data.alert_state || "SAFE";
-        el.statusBanner.className = "status-banner state-" + state;
-        el.stateBadge.textContent = state;
-        el.alertLabel.textContent = data.alert_label || "";
-
-        el.hzReadout.textContent =
-          Number(data.achieved_hz || 0).toFixed(1) + " / " + (data.sample_rate || 200) + " Hz";
-        el.modelSource.textContent = data.model_loaded ? "Random Forest" : "Spectral Heuristic";
-
-        const dsp = data.dsp || {};
-        el.mRms.textContent = Number(dsp.rms_g || 0).toFixed(3);
-        el.mPeak.textContent = Number(dsp.peak_g || 0).toFixed(3);
-        el.mFreq.textContent = Number(dsp.dom_freq || 0).toFixed(1);
-        el.mHighBand.textContent = Number(dsp.band_high || 0).toFixed(4);
-        el.mHighBandSub.textContent =
-          (data.sample_rate && data.sample_rate < 80 ? "12-25 Hz" : "30-100 Hz") + " PSD (g²)";
-        el.mTilt.textContent = Number(data.tilt_angle || 0).toFixed(1) + "°";
-
-        const probs = data.probabilities || {};
-        const pNorm = Math.max(0, Math.min(100, Number(probs.normal || 0) * 100));
-        const pSaw = Math.max(0, Math.min(100, Number(probs.sawing || 0) * 100));
-        const pAxe = Math.max(0, Math.min(100, Number(probs.axe || 0) * 100));
-
-        el.pctNormal.textContent = pNorm.toFixed(1) + "%";
-        el.pctSawing.textContent = pSaw.toFixed(1) + "%";
-        el.pctAxe.textContent = pAxe.toFixed(1) + "%";
-
-        el.barNormal.style.width = pNorm.toFixed(1) + "%";
-        el.barSawing.style.width = pSaw.toFixed(1) + "%";
-        el.barAxe.style.width = pAxe.toFixed(1) + "%";
-
-        el.predClassLabel.textContent =
-          "Prediction: " + String(data.prediction || "normal").toUpperCase();
-        el.confReadout.textContent =
-          (Number(data.confidence || 0) * 100).toFixed(1) + "%";
-        el.streakReadout.textContent = (data.threat_streak || 0) + " / 2";
-
-        drawWaveform(data.waveform || [], state);
-        drawFft(data.fft_freqs || [], data.fft_power || [], data.sample_rate || 200);
-        renderAlertLog(data.alert_log || []);
-
-        lastAlertActive = Boolean(data.alert_active);
-        if (lastAlertActive && audioEnabled) {
-          startAlarmSiren();
+      function focusTree1() {
+        const t1 = trees.find(tr => tr.id === 'TREE-001');
+        if (t1) {
+          selectNodeSafely(t1, true);
         } else {
-          stopAlarmSiren();
+          state.selectedId = 'TREE-001';
+          fetchStatusOnce();
+          updateHUD();
         }
       }
 
-      function pollStatus() {
-        fetch("/api/status", { cache: "no-store" })
-          .then(function (resp) {
-            if (!resp.ok) throw new Error("HTTP " + resp.status);
-            return resp.json();
+      function updateTree1LiveState(data) {
+        if (!data) return;
+        const t1Tree = data.tree || {};
+        const fleetT1 = Array.isArray(data.fleet) ? data.fleet.find(f => f.tree_id === 'TREE-001') : null;
+        const src = (t1Tree.tree_id === 'TREE-001') ? data : null;
+        const wf = src && Array.isArray(src.waveform) ? src.waveform : [];
+        const dsp = src && src.dsp ? src.dsp : null;
+
+        t1Live.mode = data.mode || state.mode || 'DEMO';
+        t1Live.sampleRate = Number(data.sample_rate || 200);
+        t1Live.connected = src ? Boolean(src.connected) : Boolean(fleetT1 && fleetT1.connected);
+        t1Live.hw = src ? (t1Tree.stream_type === 'HARDWARE') : Boolean(fleetT1 && fleetT1.stream_type === 'HARDWARE');
+        t1Live.connectionText = src ? String(src.connection_text || '') : String((fleetT1 && fleetT1.connection_text) || '');
+        t1Live.alertState = src ? String(src.alert_state || 'SAFE') : String((fleetT1 && fleetT1.alert_state) || 'SAFE');
+        t1Live.prediction = src ? String(src.prediction || 'normal') : String((fleetT1 && fleetT1.prediction) || 'normal');
+        t1Live.status = mapBackendStatus({ alert_state: t1Live.alertState, prediction: t1Live.prediction, tamper: src ? src.tamper : (fleetT1 && fleetT1.tamper) });
+        t1Live.conf = src ? Number(src.confidence ?? 0) : Number((fleetT1 && fleetT1.confidence) ?? 0);
+        t1Live.achievedHz = src ? Number(src.achieved_hz ?? 0) : Number((fleetT1 && fleetT1.achieved_hz) ?? 0);
+        t1Live.rms = dsp ? Number(dsp.rms_g ?? 0) : Number((fleetT1 && fleetT1.rms_g) ?? 0);
+        t1Live.tilt = src ? Number(src.tilt_angle ?? 0) : Number((fleetT1 && fleetT1.tilt_angle) ?? 0);
+
+        if (wf.length > 0) {
+          const sig = `${wf.length}:${wf[wf.length - 1]}:${wf[Math.max(0, wf.length - 5)]}:${t1Live.achievedHz}`;
+          if (t1Live.connected && (sig !== t1Live.lastSampleSig || t1Live.lastFreshAtMs === 0)) {
+            t1Live.lastSampleSig = sig;
+            t1Live.lastFreshAtMs = Date.now();
+          }
+        } else if (t1Live.connected && t1Live.lastFreshAtMs === 0) {
+          t1Live.lastFreshAtMs = Date.now();
+        }
+
+        // Sync TREE-001 node & audio/feed transitions even when inspecting another tree
+        const nodeT1 = trees.find(tr => tr.id === 'TREE-001');
+        if (nodeT1) {
+          const prevSt = prevTreeStatus['TREE-001'];
+          const prevAS = prevTreeAlertState['TREE-001'];
+          nodeT1.hw = t1Live.hw;
+          nodeT1.stream_type = t1Live.hw ? 'HARDWARE' : 'VIRTUAL';
+          nodeT1.status = t1Live.status;
+          nodeT1.alert_state = t1Live.alertState;
+          nodeT1.prediction = t1Live.prediction;
+          nodeT1.conf = t1Live.conf;
+          nodeT1.tilt = t1Live.tilt;
+          nodeT1.connected = t1Live.connected;
+          nodeT1.connection_text = t1Live.connectionText;
+          nodeT1.achieved_hz = t1Live.achievedHz;
+          nodeT1.rms_g = t1Live.rms;
+          if (t1Live.connected && t1Live.lastFreshAtMs) nodeT1.updatedAt = t1Live.lastFreshAtMs;
+
+          if (initialPollDone && ((prevSt && prevSt !== t1Live.status && t1Live.status !== 'normal') || (prevAS === 'MONITORING' && (t1Live.alertState === 'ALERT' || t1Live.alertState === 'TAMPER')))) {
+            playChime(t1Live.status);
+          }
+          prevTreeStatus['TREE-001'] = t1Live.status;
+          prevTreeAlertState['TREE-001'] = t1Live.alertState;
+        }
+
+        if (Array.isArray(data.alert_log)) {
+          for (let i = data.alert_log.length - 1; i >= 0; i--) {
+            const r = data.alert_log[i];
+            const key = `${r.time}|${r.tree_id}|${r.event}`;
+            if (!seenAlertLogKeys.has(key)) {
+              seenAlertLogKeys.add(key);
+              const evL = String(r.event || '').toLowerCase();
+              const st = evL.includes('tamper') ? 'tamper' : (evL.includes('axe') ? 'axe' : 'sawing');
+              state.feed.unshift({ ts: r.time, id: r.tree_id, status: st, conf: r.confidence, customText: r.event });
+              if (state.feed.length > 30) state.feed.pop();
+            }
+          }
+          renderFeed();
+        }
+
+        const activeAlertNode = trees.find(t => t.alert_state === 'ALERT' || t.alert_state === 'TAMPER');
+        if (state.soundOn && activeAlertNode) startAlertAlarm(activeAlertNode.status);
+        else if (!activeAlertNode) stopAlertAlarm();
+
+        renderTree1LiveStrip();
+      }
+
+      function renderTree1LiveStrip() {
+        const dot = document.getElementById('lt-dot');
+        const badge = document.getElementById('lt-mode-badge');
+        const pill = document.getElementById('lt-state-pill');
+        const confEl = document.getElementById('lt-conf');
+        const hzEl = document.getElementById('lt-hz');
+        const rmsEl = document.getElementById('lt-rms');
+        const ageEl = document.getElementById('lt-age');
+        const faultEl = document.getElementById('lt-fault');
+        const lockBtn = document.getElementById('lt-lock-btn');
+        if (!dot || !badge || !pill) return;
+
+        const nowMs = Date.now();
+        const ageSec = t1Live.lastFreshAtMs ? (nowMs - t1Live.lastFreshAtMs) / 1000 : 99;
+        const hasErr = Boolean(!t1Live.connected && (t1Live.connectionText.includes('ERR:') || t1Live.connectionText.includes('Garbled')));
+        const isStale = t1Live.mode === 'LIVE' && t1Live.connected && t1Live.lastFreshAtMs > 0 && ageSec > 3.0;
+
+        // Mode Badge (never falsely show LIVE · HW in DEMO mode)
+        if (t1Live.mode === 'DEMO') {
+          badge.textContent = 'DEMO · VIRTUAL';
+          badge.className = 'badge';
+        } else if (!t1Live.connected) {
+          badge.textContent = hasErr ? 'SENSOR ERR' : 'WAITING';
+          badge.className = 'badge';
+        } else if (isStale) {
+          badge.textContent = 'STALE';
+          badge.className = 'badge';
+        } else {
+          badge.textContent = 'LIVE · HW';
+          badge.className = 'badge hw';
+        }
+
+        // Dot & State Pill
+        dot.className = 'lt-dot';
+        dot.style.background = '';
+        pill.className = 'lt-pill';
+        if (!t1Live.connected) {
+          dot.classList.add(hasErr ? 'is-err' : 'is-wait');
+          pill.classList.add('offline');
+          pill.textContent = hasErr ? 'No Sensor' : 'Disconnected';
+        } else if (t1Live.status === 'tamper') {
+          dot.style.background = 'var(--tamper)';
+          pill.classList.add('tamper');
+          pill.textContent = 'Tamper >30°';
+        } else if (t1Live.status === 'axe') {
+          dot.style.background = 'var(--axe)';
+          pill.classList.add('axe');
+          pill.textContent = 'Axe';
+        } else if (t1Live.status === 'sawing') {
+          dot.style.background = 'var(--sawing)';
+          pill.classList.add('sawing');
+          pill.textContent = 'Sawing';
+        } else {
+          dot.style.background = isStale ? 'var(--sawing)' : 'var(--safe)';
+          pill.textContent = isStale ? 'Stale' : 'Safe';
+        }
+
+        confEl.textContent = t1Live.connected ? `${Math.round(t1Live.conf * 100)}%` : '--';
+        hzEl.textContent = t1Live.connected ? `~${Math.round(t1Live.achievedHz || t1Live.sampleRate)} Hz` : '0 Hz';
+        rmsEl.textContent = `${t1Live.rms.toFixed(3)}g`;
+        ageEl.textContent = !t1Live.connected ? 'Offline' : (t1Live.lastFreshAtMs ? `${Math.max(0.1, ageSec).toFixed(1)}s ago` : '--');
+
+        lockBtn.textContent = state.pinTree1Locked ? 'Locked' : 'Unlocked';
+        lockBtn.classList.toggle('active', state.pinTree1Locked);
+
+        if (nowMs < lockHintUntil && lockHintMsg) {
+          faultEl.textContent = lockHintMsg;
+          faultEl.className = 'lt-fault';
+          faultEl.style.display = 'block';
+        } else if (!state.apiReachable) {
+          faultEl.textContent = 'API unreachable — retrying...';
+          faultEl.className = 'lt-fault err';
+          faultEl.style.display = 'block';
+        } else if (t1Live.mode === 'LIVE' && !t1Live.connected) {
+          faultEl.textContent = t1Live.connectionText || 'Waiting for COM port / sensor...';
+          faultEl.className = hasErr ? 'lt-fault err' : 'lt-fault';
+          faultEl.style.display = 'block';
+        } else if (isStale) {
+          faultEl.textContent = `No fresh TREE-001 sample for ${ageSec.toFixed(1)}s`;
+          faultEl.className = 'lt-fault';
+          faultEl.style.display = 'block';
+        } else {
+          faultEl.style.display = 'none';
+        }
+      }
+
+      function mapBackendStatus(t) {
+        const st = String(t.alert_state || 'SAFE').toUpperCase();
+        const pred = String(t.prediction || 'normal').toLowerCase();
+        if (st === 'TAMPER' || t.tamper) return 'tamper';
+        if (st === 'ALERT' || st === 'MONITORING') {
+          return pred === 'axe' ? 'axe' : 'sawing';
+        }
+        return 'normal';
+      }
+
+      function applyFleetGeometryFromApi(gwData, fleetData) {
+        if (!gwData || !fleetData || !fleetData.length || coordsInitialized) return;
+        const { toSlab } = projectFleetToSlab(gwData, fleetData);
+        const gwP = toSlab(gwData.lat, gwData.lon);
+        GATEWAY.lat = gwData.lat;
+        GATEWAY.lon = gwData.lon;
+        GATEWAY.x = gwP.x;
+        GATEWAY.z = gwP.z;
+        GATEWAY.y = gwP.y;
+
+        trees = fleetData.map((ft, i) => {
+          const p = toSlab(ft.lat, ft.lon);
+          const vis = speciesVisuals(ft.species, i);
+          return {
+            id: ft.tree_id,
+            plot: shortPlot(ft.plot),
+            species: shortSpecies(ft.species),
+            fullSpecies: ft.species,
+            hw: ft.stream_type === 'HARDWARE',
+            stream_type: ft.stream_type || 'VIRTUAL',
+            lat: ft.lat,
+            lon: ft.lon,
+            type: 'tree',
+            idx: i,
+            x: p.x,
+            z: p.z,
+            y: p.y,
+            h: vis.h,
+            r: vis.r,
+            shape: vis.shape,
+            tint: vis.tint,
+            status: mapBackendStatus(ft),
+            alert_state: ft.alert_state || 'SAFE',
+            alert_label: ft.alert_label || '',
+            prediction: ft.prediction || 'normal',
+            conf: Number(ft.confidence ?? 1.0),
+            tilt: Number(ft.tilt_angle ?? 0.0),
+            connected: Boolean(ft.connected),
+            connection_text: ft.connection_text || '',
+            achieved_hz: Number(ft.achieved_hz ?? 0),
+            rms_g: Number(ft.rms_g ?? 0),
+            peak_g: Number(ft.peak_g ?? 0),
+            dom_freq: Number(ft.dom_freq ?? 0),
+            band_high: Number(ft.band_high ?? 0),
+            updatedAt: Date.now(),
+            swayPhase: i * 1.17,
+            pingFlash: 0,
+            chopRecoil: 0,
+            nextBeat: 0.6 + (i % 5) * 0.55,
+            screenX: 0,
+            screenY: 0,
+            screenR: 28
+          };
+        });
+        coordsInitialized = true;
+      }
+
+      function syncBackendState(data) {
+        if (!data) return;
+        state.apiReachable = true;
+        state.mode = data.mode || 'DEMO';
+        state.sampleRate = Number(data.sample_rate || 200);
+        state.modelLoaded = Boolean(data.model_loaded);
+        state.achievedHz = Number(data.achieved_hz || 0);
+
+        if (data.gateway && data.fleet && !coordsInitialized) {
+          applyFleetGeometryFromApi(data.gateway, data.fleet);
+        }
+
+        GATEWAY.packets += 1;
+
+        if (Array.isArray(data.fleet)) {
+          data.fleet.forEach(ft => {
+            const node = trees.find(tr => tr.id === ft.tree_id);
+            if (!node) return;
+            const prevSt = prevTreeStatus[node.id];
+            const prevAlertState = prevTreeAlertState[node.id];
+            const nextSt = mapBackendStatus(ft);
+            node.plot = shortPlot(ft.plot);
+            node.species = shortSpecies(ft.species);
+            node.hw = ft.stream_type === 'HARDWARE';
+            node.stream_type = ft.stream_type || 'VIRTUAL';
+            node.status = nextSt;
+            node.alert_state = ft.alert_state || 'SAFE';
+            node.alert_label = ft.alert_label || '';
+            node.prediction = ft.prediction || 'normal';
+            node.conf = Number(ft.confidence ?? 0);
+            node.tilt = Number(ft.tilt_angle ?? 0);
+            node.connected = Boolean(ft.connected);
+            node.connection_text = ft.connection_text || '';
+            node.achieved_hz = Number(ft.achieved_hz ?? 0);
+            node.rms_g = Number(ft.rms_g ?? 0);
+            node.peak_g = Number(ft.peak_g ?? 0);
+            node.dom_freq = Number(ft.dom_freq ?? 0);
+            node.band_high = Number(ft.band_high ?? 0);
+            if (node.connected) node.updatedAt = Date.now();
+
+            if (initialPollDone && prevSt && prevSt !== nextSt && nextSt !== 'normal') {
+              playChime(nextSt);
+            } else if (initialPollDone && prevAlertState === 'MONITORING' && (node.alert_state === 'ALERT' || node.alert_state === 'TAMPER')) {
+              playChime(nextSt);
+            }
+            prevTreeStatus[node.id] = nextSt;
+            prevTreeAlertState[node.id] = node.alert_state;
+          });
+        }
+
+        // Sync selected node's detailed telemetry arrays
+        liveTelemetry.waveform = Array.isArray(data.waveform) ? data.waveform : [];
+        liveTelemetry.fft_freqs = Array.isArray(data.fft_freqs) ? data.fft_freqs : [];
+        liveTelemetry.fft_power = Array.isArray(data.fft_power) ? data.fft_power : [];
+        liveTelemetry.dsp = data.dsp || { rms_g: 0, peak_g: 0, dom_freq: 0, band_high: 0 };
+        liveTelemetry.achieved_hz = Number(data.achieved_hz || 0);
+        liveTelemetry.sample_rate = Number(data.sample_rate || 200);
+        liveTelemetry.alert_label = data.alert_label || '';
+        liveTelemetry.connection_text = data.connection_text || '';
+        liveTelemetry.connected = Boolean(data.connected);
+        liveTelemetry.threat_streak = Number(data.threat_streak || 0);
+
+        // Also update TREE-001 Live Track state when TREE-001 or GW-01 (which queries TREE-001) is polled
+        if (!data.tree || data.tree.tree_id === 'TREE-001') {
+          updateTree1LiveState(data);
+        } else {
+          renderTree1LiveStrip();
+        }
+
+        // Sync backend demo_cycle state
+        const cyc = data.demo_cycle || {};
+        state.demoPlaying = Boolean(cyc.enabled);
+        state.demoSlotSec = Number(cyc.slot_sec || 12.0);
+        const rem = Number(cyc.seconds_remaining || 0);
+        state.demoTimer = state.demoPlaying ? Math.max(0, state.demoSlotSec - rem) : 0;
+
+        if (!state.pinTree1Locked && state.camFollow && cyc.enabled && cyc.active_tree_id && cyc.phase === 'threat' && cyc.active_tree_id !== state.lastActiveCycleId) {
+          state.lastActiveCycleId = cyc.active_tree_id;
+          state.selectedId = cyc.active_tree_id;
+          const t = trees.find(tr => tr.id === cyc.active_tree_id);
+          if (t) focusNode(t);
+        } else if (cyc.phase !== 'threat') {
+          state.lastActiveCycleId = null;
+        }
+
+        // Sync backend alert_log into Activity Feed (no chime on initial load)
+        const rows = Array.isArray(data.alert_log) ? data.alert_log : [];
+        for (let i = rows.length - 1; i >= 0; i--) {
+          const r = rows[i];
+          const key = `${r.time}|${r.tree_id}|${r.event}`;
+          if (!seenAlertLogKeys.has(key)) {
+            seenAlertLogKeys.add(key);
+            const evL = String(r.event || '').toLowerCase();
+            const st = evL.includes('tamper') ? 'tamper' : (evL.includes('axe') ? 'axe' : 'sawing');
+            state.feed.unshift({ ts: r.time, id: r.tree_id, status: st, conf: r.confidence, customText: r.event });
+            if (state.feed.length > 30) state.feed.pop();
+          }
+        }
+        renderFeed();
+
+        // Keep continuous audible alarm synced with active ALERT/TAMPER state when Sound is ON
+        const activeAlertNode = trees.find(t => t.alert_state === 'ALERT' || t.alert_state === 'TAMPER');
+        if (state.soundOn && activeAlertNode) {
+          startAlertAlarm(activeAlertNode.status);
+        } else {
+          stopAlertAlarm();
+        }
+
+        initialPollDone = true;
+        updateHUD();
+      }
+
+      let audioCtx = null;
+      let activeAlarm = null;
+      let alarmPending = false;
+
+      function ensureAudioReady(cb) {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+            audioCtx.resume().then(() => { if (cb) cb(audioCtx); }).catch(() => { alarmPending = false; });
+          } else {
+            if (cb) cb(audioCtx);
+          }
+        } catch (e) { alarmPending = false; }
+      }
+
+      function stopAlertAlarm() {
+        alarmPending = false;
+        if (!activeAlarm) return;
+        try {
+          activeAlarm.osc.stop();
+          activeAlarm.lfo.stop();
+          activeAlarm.osc.disconnect();
+          activeAlarm.lfo.disconnect();
+          activeAlarm.lfoGain.disconnect();
+          activeAlarm.filter.disconnect();
+          activeAlarm.gain.disconnect();
+        } catch (e) {}
+        activeAlarm = null;
+      }
+
+      function startAlertAlarm(type) {
+        if (!state.soundOn || activeAlarm || alarmPending) return;
+        alarmPending = true;
+        ensureAudioReady(ctx => {
+          alarmPending = false;
+          if (!state.soundOn || activeAlarm) return;
+          try {
+            const t0 = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const lfo = ctx.createOscillator();
+            const lfoGain = ctx.createGain();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+
+            osc.type = type === 'tamper' ? 'triangle' : 'sawtooth';
+            osc.frequency.setValueAtTime(type === 'tamper' ? 620 : 760, t0);
+
+            lfo.type = 'sine';
+            lfo.frequency.setValueAtTime(type === 'axe' ? 1.85 : 1.35, t0);
+            lfoGain.gain.setValueAtTime(type === 'tamper' ? 140 : 210, t0);
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(2600, t0);
+            filter.Q.setValueAtTime(1.6, t0);
+
+            gain.gain.setValueAtTime(0.001, t0);
+            gain.gain.exponentialRampToValueAtTime(0.24, t0 + 0.04);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(t0);
+            lfo.start(t0);
+            activeAlarm = { osc, lfo, lfoGain, filter, gain };
+          } catch (e) {}
+        });
+      }
+
+      function playConfirmBlip() {
+        if (!state.soundOn) return;
+        ensureAudioReady(ctx => {
+          try {
+            const t0 = ctx.currentTime;
+            const osc = ctx.createOscillator(), g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(660, t0);
+            g.gain.setValueAtTime(0.001, t0);
+            g.gain.exponentialRampToValueAtTime(0.10, t0 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(t0); osc.stop(t0 + 0.18);
+          } catch (e) {}
+        });
+      }
+
+      function playChime(type) {
+        if (!state.soundOn) return;
+        ensureAudioReady(ctx => {
+          if (!state.soundOn) return;
+          try {
+            const t0 = ctx.currentTime;
+            const osc = ctx.createOscillator(), g = ctx.createGain();
+            osc.connect(g); g.connect(ctx.destination);
+            if (type === 'sawing') {
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(520, t0);
+              osc.frequency.setValueAtTime(680, t0 + 0.14);
+              g.gain.setValueAtTime(0.001, t0);
+              g.gain.linearRampToValueAtTime(0.20, t0 + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
+              osc.start(t0); osc.stop(t0 + 0.36);
+            } else if (type === 'axe') {
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(880, t0);
+              osc.frequency.exponentialRampToValueAtTime(420, t0 + 0.25);
+              g.gain.setValueAtTime(0.001, t0);
+              g.gain.linearRampToValueAtTime(0.22, t0 + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32);
+              osc.start(t0); osc.stop(t0 + 0.34);
+            } else {
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(760, t0);
+              osc.frequency.linearRampToValueAtTime(420, t0 + 0.34);
+              g.gain.setValueAtTime(0.001, t0);
+              g.gain.linearRampToValueAtTime(0.20, t0 + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.38);
+              osc.start(t0); osc.stop(t0 + 0.4);
+            }
+          } catch (e) {}
+        });
+      }
+
+      const META = {
+        normal: { label: 'Normal — Ambient Vibration', short: 'Safe',   hex: '#10B981', hint: 'Quiet natural breeze. Monitoring continuously.' },
+        sawing: { label: 'Warning — Sawing Pattern',   short: 'Sawing', hex: '#F59E0B', hint: 'Dispatch patrol — 2 consecutive >60% windows matched.' },
+        axe:    { label: 'Critical — Axe Impact',      short: 'Axe',    hex: '#EF4444', hint: 'High-crest trunk strikes. Immediate response required.' },
+        tamper: { label: 'Tamper — Tilted >30°',       short: 'Tamper', hex: '#C084FC', hint: 'Gravity vector shifted >30°. Node may be pried off.' }
+      };
+
+      function logFeed(id, status, conf, customText = null) {
+        const ts = new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        state.feed.unshift({ ts, id, status, conf, customText });
+        if (state.feed.length > 30) state.feed.pop();
+        renderFeed();
+      }
+
+      function clearAll() {
+        stopAlertAlarm();
+        const active = trees.filter(t => t.status !== 'normal');
+        active.forEach(t => postAcknowledge(t.id));
+      }
+
+      function nextDemoStep(shouldFocus = state.camFollow) {
+        postCycle('next', shouldFocus);
+      }
+
+      /* =======================================================================
+         3. PARTICLE SYSTEMS & COMET TELEMETRY ARCS
+         ======================================================================= */
+      const MOTES = Array.from({ length: 42 }, (_, i) => ({
+        x: (Math.random() - 0.35) * 56, y: 1.4 + Math.random() * 11, z: (Math.random() - 0.5) * 34,
+        phase: Math.random() * Math.PI * 2, speed: 0.35 + Math.random() * 0.55, size: 1.3 + (i % 3) * 0.65
+      }));
+
+      const BURSTS = []; // dynamic sawdust / wood-chip / tamper sparks
+      const COMETS = []; // parabolic telemetry light packets
+
+      function spawnBurst(x, y, z, color, count, speed, spreadY) {
+        if (BURSTS.length > 180) return;
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const v = speed * (0.4 + Math.random() * 0.8);
+          BURSTS.push({
+            x, y, z,
+            vx: Math.cos(a) * v, vy: spreadY * (0.5 + Math.random() * 0.9), vz: Math.sin(a) * v,
+            life: 0.65 + Math.random() * 0.55, maxLife: 1.1,
+            color, size: 1.8 + Math.random() * 2.2
+          });
+        }
+      }
+
+      function spawnComet(tree, color, speed = 0.65) {
+        if (COMETS.length > 26) return;
+        COMETS.push({
+          sx: tree.x, sy: tree.y + 2.2, sz: tree.z,
+          ex: GATEWAY.x, ey: GATEWAY.y + 7.2, ez: GATEWAY.z,
+          u: 0, speed, color, trail: 0.22
+        });
+      }
+
+      /* =======================================================================
+         4. 3D ENGINE & CAMERA CONTROLS
+         ======================================================================= */
+      const canvas = document.getElementById('scene-canvas');
+      const ctx = canvas.getContext('2d');
+      let W = window.innerWidth, H = window.innerHeight, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      const cam = {
+        yaw: -0.50, pitch: 0.52, dist: 46, tx: 3.0, ty: 1.6, tz: 0.0,
+        tYaw: -0.50, tPitch: 0.52, tDist: 46, tX: 3.0, tY: 1.6, tZ: 0.0,
+        autoOrbit: true, shake: 0
+      };
+
+      const PRESETS = {
+        overview: { yaw: -0.50, pitch: 0.52, dist: 46, tx: 3.0, ty: 1.6, tz: 0.0 },
+        low:      { yaw: -0.82, pitch: 0.24, dist: 31, tx: 3.2, ty: 2.3, tz: 0.5 },
+        top:      { yaw: -0.02, pitch: 1.38, dist: 52, tx: 3.0, ty: 0.0, tz: 0.0 }
+      };
+
+      function applyPreset(name) {
+        const p = PRESETS[name]; if (!p) return;
+        cam.tYaw = p.yaw; cam.tPitch = p.pitch; cam.tDist = p.dist;
+        cam.tX = p.tx; cam.tY = p.ty; cam.tZ = p.tz;
+        document.querySelectorAll('.cam-btn').forEach(b => {
+          if (b.id !== 'cam-orbit') b.classList.remove('active');
+        });
+        const el = document.getElementById('cam-' + name);
+        if (el) el.classList.add('active');
+      }
+
+      function focusNode(n) {
+        if (!n) return;
+        cam.tX = n.x; cam.tY = n.y + (n.type === 'gateway' ? 2.8 : 2.6); cam.tZ = n.z;
+        cam.tDist = Math.min(cam.tDist, 25);
+        cam.tPitch = Math.max(0.28, Math.min(cam.tPitch, 0.85));
+      }
+
+      function resize() {
+        W = window.innerWidth; H = window.innerHeight;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      const SUN = { x: 0.48, y: 0.78, z: -0.40 };
+      const sunLen = Math.hypot(SUN.x, SUN.y, SUN.z);
+      SUN.x /= sunLen; SUN.y /= sunLen; SUN.z /= sunLen;
+
+      function hexRgb(hex) {
+        const v = parseInt(hex.slice(1), 16);
+        return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+      }
+      function shade(hex, f, a = 1) {
+        const [r, g, b] = hexRgb(hex);
+        const k = Math.max(0.24, Math.min(1.30, f));
+        return `rgba(${Math.round(Math.min(255, r * k))},${Math.round(Math.min(255, g * k))},${Math.round(Math.min(255, b * k))},${a})`;
+      }
+
+      function camFrame(shakeX = 0, shakeY = 0) {
+        const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+        const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+        const cx = cam.tx + cam.dist * cp * sy + shakeX;
+        const cyP = cam.ty + cam.dist * sp + shakeY;
+        const cz = cam.tz + cam.dist * cp * cy;
+        let fx = cam.tx - cx, fy = cam.ty - cyP, fz = cam.tz - cz;
+        const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+        let rx = -fz, ry = 0, rz = fx;
+        const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+        const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+        return { cx, cy: cyP, cz, fx, fy, fz, rx, ry, rz, ux, uy, uz, fov: Math.min(W, H) * 0.96 };
+      }
+
+      function proj(wx, wy, wz, cf) {
+        const dx = wx - cf.cx, dy = wy - cf.cy, dz = wz - cf.cz;
+        const pz = dx * cf.fx + dy * cf.fy + dz * cf.fz;
+        if (pz < 0.9) return null;
+        const s = cf.fov / pz;
+        return {
+          x: W * 0.5 + (dx * cf.rx + dy * cf.ry + dz * cf.rz) * s,
+          y: H * 0.5 - (dx * cf.ux + dy * cf.uy + dz * cf.uz) * s,
+          z: pz, s
+        };
+      }
+
+      function pushPoly(list, pts, color, cf, stroke = null, lw = 0.55, doShade = true) {
+        const pArr = []; let zS = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const p = proj(pts[i][0], pts[i][1], pts[i][2], cf);
+          if (!p) return;
+          pArr.push(p); zS += p.z;
+        }
+        let fill = color;
+        if (doShade && pts.length >= 3) {
+          const ax = pts[1][0] - pts[0][0], ay = pts[1][1] - pts[0][1], az = pts[1][2] - pts[0][2];
+          const bx = pts[2][0] - pts[0][0], by = pts[2][1] - pts[0][1], bz = pts[2][2] - pts[0][2];
+          let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          const dot = Math.abs((nx / nl) * SUN.x + (ny / nl) * SUN.y + (nz / nl) * SUN.z);
+          const amb = state.theme === 'dark' ? 0.42 : 0.62;
+          const diff = state.theme === 'dark' ? 0.72 : 0.52;
+          fill = shade(color, amb + dot * diff);
+        }
+        list.push({ depth: zS / pts.length, pArr, fill, stroke, lw });
+      }
+
+      function pushBox(list, cx, cy, cz, sx, sy, sz, color, cf, tiltZ = 0, stroke = 'rgba(0,0,0,0.16)') {
+        const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+        const ct = Math.cos(tiltZ), st = Math.sin(tiltZ);
+        const R = (x, y, z) => [cx + x * ct - y * st, cy + x * st + y * ct, cz + z];
+        const v = [R(-hx,-hy,-hz),R(hx,-hy,-hz),R(hx,hy,-hz),R(-hx,hy,-hz),R(-hx,-hy,hz),R(hx,-hy,hz),R(hx,hy,hz),R(-hx,hy,hz)];
+        const f = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[0,3,7,4],[1,2,6,5]];
+        for (const face of f) pushPoly(list, face.map(i => v[i]), color, cf, stroke, 0.5, true);
+      }
+
+      function pushCone(list, bx, by, bz, r, h, segs, color, cf, swX = 0, swZ = 0) {
+        const apex = [bx + swX, by + h, bz + swZ];
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+          pushPoly(list, [[bx + Math.cos(a0) * r, by, bz + Math.sin(a0) * r], [bx + Math.cos(a1) * r, by, bz + Math.sin(a1) * r], apex], color, cf, 'rgba(0,0,0,0.08)', 0.4, true);
+        }
+      }
+
+      function pushCyl(list, bx, by, bz, rb, rt, h, segs, color, cf, swX = 0, swZ = 0) {
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+          pushPoly(list, [
+            [bx + Math.cos(a0) * rb, by, bz + Math.sin(a0) * rb],
+            [bx + Math.cos(a1) * rb, by, bz + Math.sin(a1) * rb],
+            [bx + swX + Math.cos(a1) * rt, by + h, bz + swZ + Math.sin(a1) * rt],
+            [bx + swX + Math.cos(a0) * rt, by + h, bz + swZ + Math.sin(a0) * rt]
+          ], color, cf, null, 0, true);
+        }
+      }
+
+      function drawGroundRing(wx, wy, wz, r, stroke, lw, cf, dash = null) {
+        ctx.save(); ctx.beginPath(); let ok = false;
+        for (let i = 0; i <= 40; i++) {
+          const a = (i / 40) * Math.PI * 2;
+          const p = proj(wx + Math.cos(a) * r, wy + 0.08, wz + Math.sin(a) * r, cf);
+          if (!p) continue;
+          if (!ok) { ctx.moveTo(p.x, p.y); ok = true; } else ctx.lineTo(p.x, p.y);
+        }
+        if (dash) ctx.setLineDash(dash);
+        ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); ctx.restore();
+      }
+
+      /* Prebuild Diorama Terrain Grid */
+      const GX0 = -28, GX1 = 36, GZ0 = -20, GZ1 = 20, STEP = 4;
+      const CELLS = [];
+      for (let x = GX0; x < GX1; x += STEP) {
+        for (let z = GZ0; z < GZ1; z += STEP) {
+          CELLS.push([
+            [x, terrainHeight(x, z), z],
+            [x + STEP, terrainHeight(x + STEP, z), z],
+            [x + STEP, terrainHeight(x + STEP, z + STEP), z + STEP],
+            [x, terrainHeight(x, z + STEP), z + STEP]
+          ]);
+        }
+      }
+
+      /* =======================================================================
+         5. MAIN ANIMATION LOOP
+         ======================================================================= */
+      let lastNow = performance.now(), animT = 0, radarR = 0, chopClock = 0, lastAgeTick = 0;
+
+      function frame(now) {
+        const dt = Math.min((now - lastNow) / 1000, 0.05);
+        lastNow = now;
+        const mScale = state.reducedMotion ? 0.25 : 1.0;
+        animT += dt * mScale;
+
+        // Backend-driven Sequential Demo Cycle Progress Bar (no fake client timer)
+        if (state.demoPlaying) {
+          state.demoTimer = Math.min(state.demoSlotSec, state.demoTimer + dt);
+          document.getElementById('demo-progress-fill').style.width = `${Math.min(100, (state.demoTimer / Math.max(1, state.demoSlotSec)) * 100)}%`;
+        } else {
+          document.getElementById('demo-progress-fill').style.width = '0%';
+        }
+
+        // Periodic GW-01 packet readout & age refresh
+        if (now - lastAgeTick > 450) {
+          lastAgeTick = now;
+          renderTree1LiveStrip();
+          if (state.selectedId === 'GW-01') {
+            document.getElementById('insp-age').textContent = String(GATEWAY.packets);
+          } else {
+            const selNode = trees.find(tr => tr.id === state.selectedId);
+            if (selNode) {
+              const ageEl = document.getElementById('insp-age');
+              if (!selNode.connected) ageEl.textContent = 'Offline';
+              else ageEl.textContent = `${Math.max(0.1, (Date.now() - selNode.updatedAt) / 1000).toFixed(1)}s ago`;
+            }
+          }
+        }
+
+        // Camera smooth inertia
+        if (cam.autoOrbit && !state.reducedMotion) cam.tYaw += dt * 0.14;
+        const ease = 1 - Math.exp(-8 * dt);
+        cam.yaw += (cam.tYaw - cam.yaw) * ease;
+        cam.pitch += (cam.tPitch - cam.pitch) * ease;
+        cam.dist += (cam.tDist - cam.dist) * ease;
+        cam.tx += (cam.tX - cam.tx) * ease;
+        cam.ty += (cam.tY - cam.ty) * ease;
+        cam.tz += (cam.tZ - cam.tz) * ease;
+        cam.shake *= Math.exp(-12 * dt);
+
+        const sX = (Math.random() - 0.5) * cam.shake;
+        const sY = (Math.random() - 0.5) * cam.shake;
+        const cf = camFrame(sX, sY);
+
+        document.getElementById('compass-needle').style.transform = `rotate(${(-cam.yaw * 180) / Math.PI}deg)`;
+        document.getElementById('scale-label').textContent = `~${Math.round(cam.dist * 0.22)} m`;
+
+        const isDark = state.theme === 'dark';
+
+        // Sky radial atmospheric gradient
+        const sky = ctx.createRadialGradient(W * 0.5, H * 0.22, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+        if (isDark) {
+          sky.addColorStop(0, '#0f2537');
+          sky.addColorStop(0.45, '#09172a');
+          sky.addColorStop(1, '#040914');
+        } else {
+          sky.addColorStop(0, '#F0F7FC');
+          sky.addColorStop(0.55, '#CBE3F2');
+          sky.addColorStop(1, '#E6EFE6');
+        }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // Radar Sweep Update (GW-01)
+        if (GATEWAY.radarOn) {
+          radarR = (radarR + dt * (state.reducedMotion ? 5 : 13.5)) % 46;
+          for (const t of trees) {
+            const distGW = Math.hypot(t.x - GATEWAY.x, t.z - GATEWAY.z);
+            if (Math.abs(radarR - distGW) < 1.2) t.pingFlash = 1.0;
+            t.pingFlash = Math.max(0, t.pingFlash - dt * 1.9);
+          }
+        }
+
+        // Periodic heartbeat & threat comet packets + particles
+        chopClock += dt;
+        const doChop = chopClock > 0.85;
+        if (doChop) chopClock = 0;
+
+        for (const t of trees) {
+          t.nextBeat -= dt;
+          if (t.status === 'normal' && t.nextBeat <= 0) {
+            spawnComet(t, '#10B981', 0.45);
+            t.nextBeat = 2.0 + Math.random() * 2.1;
+          } else if (t.status === 'sawing' && t.nextBeat <= 0) {
+            spawnComet(t, '#F59E0B', 1.15);
+            spawnBurst(t.x + 0.35, t.y + 1.9, t.z, '#F59E0B', 3, 2.2, 2.1);
+            t.nextBeat = 0.32;
+          } else if (t.status === 'axe') {
+            if (doChop) {
+              t.chopRecoil = 1.0;
+              spawnBurst(t.x + 0.3, t.y + 1.85, t.z, '#EF4444', 9, 4.2, 4.4);
+              spawnBurst(t.x + 0.3, t.y + 1.85, t.z, '#F59E0B', 5, 3.0, 3.2);
+              spawnComet(t, '#EF4444', 1.4);
+              if (cam.dist < 36 && !state.reducedMotion) cam.shake = 0.42;
+            }
+            t.chopRecoil *= Math.exp(-7 * dt);
+          } else if (t.status === 'tamper' && t.nextBeat <= 0) {
+            spawnComet(t, '#C084FC', 1.1);
+            spawnBurst(t.x + 0.45, t.y + 1.9, t.z, '#C084FC', 3, 1.8, 2.2);
+            t.nextBeat = 0.48;
+          }
+        }
+
+        const polys = [];
+
+        // Beveled Diorama Base Skirt (Slab cross-section)
+        const baseY = -2.8;
+        const skirtCol = isDark ? '#0B1626' : '#64748B';
+        const skirtStroke = isDark ? 'rgba(45,212,191,0.16)' : 'rgba(15,23,42,0.2)';
+        pushPoly(polys, [[GX0, terrainHeight(GX0, GZ1), GZ1], [GX1, terrainHeight(GX1, GZ1), GZ1], [GX1, baseY, GZ1], [GX0, baseY, GZ1]], skirtCol, cf, skirtStroke, 0.8, false);
+        pushPoly(polys, [[GX1, terrainHeight(GX1, GZ0), GZ0], [GX1, terrainHeight(GX1, GZ1), GZ1], [GX1, baseY, GZ1], [GX1, baseY, GZ0]], isDark ? '#08111E' : '#475569', cf, skirtStroke, 0.8, false);
+        pushPoly(polys, [[GX0, terrainHeight(GX0, GZ0), GZ0], [GX0, terrainHeight(GX0, GZ1), GZ1], [GX0, baseY, GZ1], [GX0, baseY, GZ0]], isDark ? '#08111E' : '#475569', cf, skirtStroke, 0.8, false);
+
+        // Sculpted Undulating Terrain Mesh
+        const tEdge = isDark ? 'rgba(45,212,191,0.08)' : 'rgba(15,61,46,0.11)';
+        for (const c of CELLS) {
+          const alt = (c[0][1] + c[2][1]) * 0.5;
+          const col = isDark
+            ? (alt > 0.25 ? '#16313A' : alt < -0.25 ? '#0D1E28' : '#11252F')
+            : (alt > 0.25 ? '#A7C88B' : alt < -0.25 ? '#88AA70' : '#96B87B');
+          pushPoly(polys, c, col, cf, tEdge, 0.55, true);
+        }
+
+        // Winding Soft Footpath
+        for (let z = -18; z < 16; z += 4) {
+          const x = Math.sin(z * 0.14) * 3.5 + 8.5;
+          const x2 = Math.sin((z + 4) * 0.14) * 3.5 + 8.5;
+          pushPoly(polys, [
+            [x - 1.0, terrainHeight(x - 1, z) + 0.05, z],
+            [x + 1.0, terrainHeight(x + 1, z) + 0.05, z],
+            [x2 + 1.0, terrainHeight(x2 + 1, z + 4) + 0.05, z + 4],
+            [x2 - 1.0, terrainHeight(x2 - 1, z + 4) + 0.05, z + 4]
+          ], isDark ? '#27303F' : '#D6C7A9', cf, null, 0, false);
+        }
+
+        // Plot pads & corner posts
+        for (const pl of PLOT_BOUNDS) {
+          const bc = isDark ? pl.colD : pl.colL;
+          const pCol = isDark ? '#142C2C' : '#B7CF9E';
+          pushPoly(polys, [
+            [pl.x0, terrainHeight(pl.x0, pl.z0) + 0.03, pl.z0],
+            [pl.x1, terrainHeight(pl.x1, pl.z0) + 0.03, pl.z0],
+            [pl.x1, terrainHeight(pl.x1, pl.z1) + 0.03, pl.z1],
+            [pl.x0, terrainHeight(pl.x0, pl.z1) + 0.03, pl.z1]
+          ], pCol, cf, bc, 1.15, false);
+          for (const [px, pz] of [[pl.x0, pl.z0], [pl.x1, pl.z0], [pl.x1, pl.z1], [pl.x0, pl.z1]]) {
+            pushCyl(polys, px, terrainHeight(px, pz), pz, 0.14, 0.10, 0.9, 5, bc, cf);
+          }
+        }
+
+        // Shrubs & Stones
+        for (const sh of SHRUBS) {
+          if (sh.kind === 'rock') {
+            pushBox(polys, sh.x, sh.y + 0.35 * sh.s, sh.z, 1.1 * sh.s, 0.7 * sh.s, 0.9 * sh.s, isDark ? '#334155' : '#94A3B8', cf, 0.12);
+          } else {
+            pushCone(polys, sh.x, sh.y, sh.z, 1.15 * sh.s, 1.55 * sh.s, 6, isDark ? '#14532D' : '#4D7C0F', cf);
+          }
+        }
+
+        // GW-01 Solar Gateway Tower
+        const gx = GATEWAY.x, gy = GATEWAY.y, gz = GATEWAY.z;
+        pushBox(polys, gx, gy + 0.35, gz, 2.3, 0.7, 2.3, isDark ? '#334155' : '#64748B', cf);
+        pushBox(polys, gx, gy + 0.85, gz, 1.4, 0.45, 1.4, isDark ? '#475569' : '#475569', cf);
+        pushCyl(polys, gx, gy + 1.0, gz, 0.28, 0.14, 7.6, 6, isDark ? '#94A3B8' : '#334155', cf);
+        pushBox(polys, gx, gy + 6.1, gz + 0.45, 2.9, 0.14, 1.7, '#1D4ED8', cf, 0.16);
+        pushBox(polys, gx, gy + 7.5, gz, 0.9, 0.9, 0.6, isDark ? '#64748B' : '#334155', cf);
+        pushCyl(polys, gx, gy + 7.9, gz, 0.06, 0.03, 2.2, 5, '#E2E8F0', cf);
+
+        // 10 Species-Specific Botanical Trees + Trunk Sensor Collar
+        for (const t of trees) {
+          const dim = (state.filter === 'alerts' && t.status === 'normal') || (state.filter === 'hw' && !t.hw);
+          const isSel = state.selectedId === t.id;
+          const shakeSaw = t.status === 'sawing' ? Math.sin(animT * 38) * 0.14 : 0;
+          const joltAxe = t.status === 'axe' ? t.chopRecoil * 0.62 * Math.sin(animT * 28) : 0;
+          const swX = Math.sin(animT * 1.1 + t.swayPhase) * 0.20 + shakeSaw + joltAxe;
+          const swZ = Math.cos(animT * 0.9 + t.swayPhase) * 0.12;
+
+          const trunkCol = isDark ? '#5C4033' : '#6D4C41';
+          const c0 = dim ? (isDark ? '#20303B' : '#94A3B8') : t.tint[0];
+          const c1 = dim ? (isDark ? '#1B2832' : '#94A3B8') : t.tint[1];
+          const c2 = dim ? (isDark ? '#263744' : '#CBD5E1') : t.tint[2];
+
+          pushCyl(polys, t.x, t.y, t.z, 0.36, 0.18, t.h * 0.62, 6, trunkCol, cf, swX * 0.3, swZ * 0.3);
+
+          if (t.shape === 'teak') {
+            pushCone(polys, t.x + swX * 0.3, t.y + t.h * 0.38, t.z + swZ * 0.3, t.r * 0.95, t.h * 0.28, 7, c0, cf, swX * 0.4, swZ * 0.4);
+            pushCone(polys, t.x + swX * 0.5, t.y + t.h * 0.56, t.z + swZ * 0.5, t.r * 0.80, t.h * 0.28, 7, c1, cf, swX * 0.5, swZ * 0.5);
+            pushCone(polys, t.x + swX * 0.7, t.y + t.h * 0.74, t.z + swZ * 0.7, t.r * 0.62, t.h * 0.26, 6, c2, cf, swX * 0.6, swZ * 0.6);
+            pushCone(polys, t.x + swX * 0.85, t.y + t.h * 0.90, t.z + swZ * 0.85, t.r * 0.40, t.h * 0.22, 6, c2, cf, swX * 0.7, swZ * 0.7);
+          } else {
+            pushCone(polys, t.x + swX * 0.35, t.y + t.h * 0.42, t.z + swZ * 0.35, t.r, t.h * 0.38, 7, c0, cf, swX * 0.45, swZ * 0.45);
+            pushCone(polys, t.x + swX * 0.6, t.y + t.h * 0.64, t.z + swZ * 0.6, t.r * 0.76, t.h * 0.34, 7, c1, cf, swX * 0.55, swZ * 0.55);
+            pushCone(polys, t.x + swX * 0.8, t.y + t.h * 0.84, t.z + swZ * 0.8, t.r * 0.50, t.h * 0.28, 6, c2, cf, swX * 0.65, swZ * 0.65);
+          }
+
+          // Sensor Collar Box (swings off trunk >38° on Tamper!)
+          const nCol = META[t.status].hex;
+          const nTilt = t.status === 'tamper' ? 0.74 + Math.sin(animT * 6) * 0.08 : 0;
+          const nOff = t.status === 'tamper' ? 0.55 : 0.34;
+          pushBox(polys, t.x + nOff, t.y + 1.9, t.z + 0.06, 0.40, 0.48, 0.32, nCol, cf, nTilt);
+          if (isSel) pushBox(polys, t.x + nOff, t.y + 1.9, t.z + 0.06, 0.48, 0.56, 0.40, '#FFFFFF', cf, nTilt);
+
+          const pHit = proj(t.x, t.y + t.h * 0.5, t.z, cf);
+          if (pHit) { t.screenX = pHit.x; t.screenY = pHit.y; t.screenR = Math.max(20, Math.min(44, 2.3 * pHit.s)); }
+        }
+
+        // Depth Sort & Paint Geometry
+        polys.sort((a, b) => b.depth - a.depth);
+        for (let i = 0; i < polys.length; i++) {
+          const p = polys[i];
+          ctx.beginPath();
+          ctx.moveTo(p.pArr[0].x, p.pArr[0].y);
+          for (let j = 1; j < p.pArr.length; j++) ctx.lineTo(p.pArr[j].x, p.pArr[j].y);
+          ctx.closePath();
+          ctx.fillStyle = p.fill; ctx.fill();
+          if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.lw; ctx.stroke(); }
+        }
+
+        // GW-01 Sweeping Radar Ring & Orbital Halo
+        if (GATEWAY.radarOn) {
+          drawGroundRing(gx, gy, gz, radarR, shade('#14B8A6', 1, Math.max(0.05, 1 - radarR / 46) * 0.58), 2.1, cf);
+          drawGroundRing(gx, gy, gz, (radarR + 23) % 46, shade('#14B8A6', 1, 0.14), 1.1, cf, [6, 8]);
+        }
+        const gp = proj(gx, gy + 8.6, gz, cf);
+        if (gp) {
+          GATEWAY.screenX = gp.x; GATEWAY.screenY = gp.y + 24; GATEWAY.screenR = 32;
+          // Beacon Beam
+          const beamG = ctx.createLinearGradient(gp.x, gp.y - 4, gp.x, gp.y - 68);
+          beamG.addColorStop(0, 'rgba(20,184,166,0.48)');
+          beamG.addColorStop(1, 'rgba(20,184,166,0)');
+          ctx.fillStyle = beamG;
+          ctx.fillRect(gp.x - 3, gp.y - 68, 6, 66);
+          ctx.font = '700 10.5px ui-monospace, Consolas, monospace'; ctx.textAlign = 'center';
+          ctx.fillStyle = isDark ? '#5EEAD4' : '#0F766E';
+          ctx.fillText('GW-01', gp.x, gp.y - 14);
+        }
+
+        // Plot Floor Labels
+        ctx.font = '700 9.5px ui-monospace, Consolas, monospace'; ctx.textAlign = 'center';
+        for (const pl of PLOT_BOUNDS) {
+          const lp = proj((pl.x0 + pl.x1) * 0.5, 0.4, pl.z1 - 0.8, cf);
+          if (lp && cam.dist < 62) {
+            ctx.fillStyle = isDark ? shade(pl.colD, 1, 0.78) : shade(pl.colL, 1, 0.9);
+            ctx.fillText(pl.label, lp.x, lp.y);
+          }
+        }
+
+        // Ground Rings, Threat Beacons, Protractor & Labels
+        for (const t of trees) {
+          const isSel = state.selectedId === t.id;
+          const m = META[t.status];
+
+          // Breathing / Radar-Pinged ground ring
+          if (t.status === 'normal') {
+            const pA = 0.28 + t.pingFlash * 0.55;
+            drawGroundRing(t.x, t.y, t.z, 1.55 + t.pingFlash * 0.75, shade('#10B981', 1, pA), 1.4 + t.pingFlash * 1.4, cf);
+          } else {
+            const wR = 1.4 + ((animT * 2.8) % 4.4);
+            drawGroundRing(t.x, t.y, t.z, wR, shade(m.hex, 1, Math.max(0.08, 1 - wR / 5.8)), 2.6, cf);
+            drawGroundRing(t.x, t.y, t.z, 1.2 + ((animT * 2.8 + 2.2) % 4.4), shade(m.hex, 1, 0.42), 1.6, cf);
+
+            // Tall vertical beacon pillar for Axe critical
+            if (t.status === 'axe') {
+              const bp = proj(t.x, t.y + t.h, t.z, cf);
+              if (bp) {
+                const bg = ctx.createLinearGradient(bp.x, bp.y, bp.x, bp.y - 120);
+                bg.addColorStop(0, 'rgba(239,68,68,0.55)'); bg.addColorStop(1, 'rgba(239,68,68,0)');
+                ctx.fillStyle = bg; ctx.fillRect(bp.x - 5, bp.y - 120, 10, 120);
+              }
+            }
+            // Tamper >30° protractor badge
+            if (t.status === 'tamper') {
+              const tp = proj(t.x + 1.0, t.y + 2.7, t.z, cf);
+              if (tp) {
+                ctx.font = '800 10px ui-monospace, Consolas, monospace';
+                ctx.fillStyle = '#C084FC';
+                ctx.fillText('>30° TILT', tp.x, tp.y);
+              }
+            }
+          }
+          if (isSel) drawGroundRing(t.x, t.y, t.z, 2.35, isDark ? '#FFFFFF' : '#0F172A', 2.2, cf);
+
+          // Smart Projected Labels
+          const showLbl = state.showAllLabels || isSel || t.hw || t.status !== 'normal' || state.hoveredId === t.id;
+          const lp = proj(t.x, t.y + t.h + 1.25, t.z, cf);
+          if (showLbl && lp) {
+            const tag = t.hw ? `${t.id} · HW` : t.id;
+            ctx.font = '700 9.5px ui-monospace, Consolas, monospace';
+            const tw = ctx.measureText(tag).width + 10;
+            ctx.fillStyle = isDark ? 'rgba(6,15,29,0.82)' : 'rgba(255,255,255,0.90)';
+            ctx.beginPath(); ctx.roundRect(lp.x - tw / 2, lp.y - 9, tw, 15, 5); ctx.fill();
+            ctx.fillStyle = t.status !== 'normal' ? m.hex : (t.hw ? '#D4AF37' : (isDark ? '#E2E8F0' : '#0F172A'));
+            ctx.fillText(tag, lp.x, lp.y + 2);
+          }
+        }
+
+        // Comet Telemetry Arcs
+        for (let i = COMETS.length - 1; i >= 0; i--) {
+          const c = COMETS[i];
+          c.u += dt * c.speed * (state.reducedMotion ? 0.5 : 1);
+          if (c.u >= 1) { COMETS.splice(i, 1); continue; }
+          const segs = 10;
+          ctx.beginPath();
+          for (let s = 0; s <= segs; s++) {
+            const uu = Math.max(0, c.u - (c.trail * s) / segs);
+            const px = c.sx + (c.ex - c.sx) * uu;
+            const pz = c.sz + (c.ez - c.sz) * uu;
+            const py = c.sy + (c.ey - c.sy) * uu + Math.sin(uu * Math.PI) * 9.0;
+            const p = proj(px, py, pz, cf);
+            if (!p) continue;
+            if (s === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle = c.color; ctx.lineWidth = 2.4; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.globalAlpha = 1;
+          const hx = c.sx + (c.ex - c.sx) * c.u;
+          const hz = c.sz + (c.ez - c.sz) * c.u;
+          const hy = c.sy + (c.ey - c.sy) * c.u + Math.sin(c.u * Math.PI) * 9.0;
+          const hp = proj(hx, hy, hz, cf);
+          if (hp) { ctx.beginPath(); ctx.arc(hp.x, hp.y, 4, 0, Math.PI * 2); ctx.fillStyle = c.color; ctx.fill(); }
+        }
+
+        // Burst Particles (Sawdust, Chips, Sparks)
+        for (let i = BURSTS.length - 1; i >= 0; i--) {
+          const b = BURSTS[i];
+          b.life -= dt; if (b.life <= 0) { BURSTS.splice(i, 1); continue; }
+          b.vy -= 9.2 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+          const bp = proj(b.x, b.y, b.z, cf);
+          if (bp) {
+            ctx.beginPath(); ctx.arc(bp.x, bp.y, b.size * (b.life / b.maxLife), 0, Math.PI * 2);
+            ctx.fillStyle = shade(b.color, 1, b.life / b.maxLife); ctx.fill();
+          }
+        }
+
+        // Ambient Drifting Motes / Fireflies
+        for (const p of MOTES) {
+          const py = p.y + Math.sin(animT * p.speed + p.phase) * 0.7;
+          const pp = proj(p.x, py, p.z, cf);
+          if (!pp) continue;
+          const a = 0.22 + 0.45 * (0.5 + 0.5 * Math.sin(animT * 1.9 + p.phase));
+          ctx.beginPath(); ctx.arc(pp.x, pp.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = isDark ? `rgba(16, 185, 129, ${a})` : `rgba(245, 224, 150, ${a * 0.9})`;
+          ctx.fill();
+        }
+
+        // Update Live Seismograph & Diagnostics Drawer Charts
+        drawMiniSeismo();
+        if (document.getElementById('drawer').classList.contains('open')) drawDiagnostics();
+
+        requestAnimationFrame(frame);
+      }
+
+      /* =======================================================================
+         6. LIVE CHARTS (MINI-SEISMOGRAPH + WAVEFORM + 40-BIN FFT)
+         ======================================================================= */
+      function drawMiniSeismo() {
+        const node = trees.find(t => t.id === state.selectedId);
+        const cv = document.getElementById('mini-seismo');
+        if (!cv || state.selectedId === 'GW-01') return;
+        const r = cv.getBoundingClientRect(); if (r.width < 10) return;
+        if (cv.width !== Math.floor(r.width * DPR)) { cv.width = Math.floor(r.width * DPR); cv.height = Math.floor(r.height * DPR); }
+        const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+        c.clearRect(0, 0, w, h);
+        const st = node ? node.status : 'normal', col = META[st].hex;
+        const samples = liveTelemetry.waveform;
+        if (!samples || samples.length < 2) {
+          c.strokeStyle = col; c.lineWidth = 1.2 * DPR; c.beginPath();
+          c.moveTo(0, h * 0.5); c.lineTo(w, h * 0.5); c.stroke();
+          return;
+        }
+        const slice = samples.slice(-140);
+        let maxA = 0.12;
+        for (let i = 0; i < slice.length; i++) maxA = Math.max(maxA, Math.abs(slice[i]));
+        c.strokeStyle = col; c.lineWidth = 1.6 * DPR; c.beginPath();
+        for (let i = 0; i < slice.length; i++) {
+          const x = (i / Math.max(1, slice.length - 1)) * w;
+          const y = h * 0.5 - Math.max(-1, Math.min(1, slice[i] / (maxA * 1.15))) * h * 0.42;
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+
+      function drawDiagnostics() {
+        const node = trees.find(t => t.id === state.selectedId) || trees[0];
+        const st = node.status, col = META[st].hex, isDark = state.theme === 'dark';
+        const wc = document.getElementById('waveform-canvas'), fc = document.getElementById('fft-canvas');
+        const wr = wc.getBoundingClientRect(); if (wr.width < 10) return;
+        if (wc.width !== Math.floor(wr.width * DPR)) {
+          wc.width = fc.width = Math.floor(wr.width * DPR);
+          wc.height = fc.height = Math.floor(wr.height * DPR);
+        }
+        const cw = wc.width, ch = wc.height, wctx = wc.getContext('2d'), fctx = fc.getContext('2d');
+        wctx.clearRect(0, 0, cw, ch); fctx.clearRect(0, 0, cw, ch);
+
+        wctx.strokeStyle = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.12)';
+        wctx.beginPath(); wctx.moveTo(0, ch * 0.5); wctx.lineTo(cw, ch * 0.5); wctx.stroke();
+
+        const samples = liveTelemetry.waveform;
+        if (samples && samples.length >= 2) {
+          let maxA = 0.15;
+          for (let i = 0; i < samples.length; i++) maxA = Math.max(maxA, Math.abs(samples[i]));
+          wctx.strokeStyle = col; wctx.lineWidth = 1.8 * DPR; wctx.beginPath();
+          for (let i = 0; i < samples.length; i++) {
+            const x = (i / Math.max(1, samples.length - 1)) * cw;
+            const y = ch * 0.5 - Math.max(-1, Math.min(1, samples[i] / (maxA * 1.15))) * ch * 0.42;
+            if (i === 0) wctx.moveTo(x, y); else wctx.lineTo(x, y);
+          }
+          wctx.stroke();
+        }
+
+        const freqs = liveTelemetry.fft_freqs || [], powers = liveTelemetry.fft_power || [];
+        if (freqs.length > 0 && powers.length > 0) {
+          const bins = freqs.length, bw = cw / bins - 1.5 * DPR;
+          let maxP = 0.05;
+          for (let b = 0; b < bins; b++) if (powers[b] > maxP) maxP = powers[b];
+          for (let b = 0; b < bins; b++) {
+            const freq = freqs[b], mag = powers[b] / maxP;
+            const bh = Math.max(2 * DPR, Math.min(ch * 0.86, mag * ch * 0.84));
+            fctx.fillStyle = freq >= 30 && st !== 'normal' ? col : (isDark ? 'rgba(148,163,184,0.45)' : 'rgba(71,85,105,0.45)');
+            fctx.fillRect(b * (cw / bins), ch - bh, Math.max(1.5, bw), bh);
+          }
+        }
+
+        const dsp = liveTelemetry.dsp || {};
+        const rms = Number(dsp.rms_g || 0), peak = Number(dsp.peak_g || 0);
+        const crest = rms > 1e-6 ? peak / rms : 1.0;
+        const dom = Number(dsp.dom_freq || 0);
+        let lowE = 0, highE = 0;
+        for (let i = 0; i < freqs.length && i < powers.length; i++) {
+          if (freqs[i] < 5) lowE += powers[i] * powers[i];
+          else if (freqs[i] >= 30) highE += powers[i] * powers[i];
+        }
+        const hlRatio = lowE > 1e-9 ? highE / lowE : Number(dsp.band_high || 0);
+        document.getElementById('chip-rms').textContent = `rms_dyn: ${rms.toFixed(3)}`;
+        document.getElementById('chip-peak').textContent = `peak_dyn: ${peak.toFixed(3)}`;
+        document.getElementById('chip-crest').textContent = `crest: ${crest.toFixed(1)}`;
+        document.getElementById('chip-dom').textContent = `dom_freq: ${dom.toFixed(1)}`;
+        document.getElementById('chip-hl').textContent = `high_low: ${hlRatio.toFixed(2)}`;
+        document.getElementById('chip-hz').textContent = `achieved: ${Number(liveTelemetry.achieved_hz || 0).toFixed(0)}Hz`;
+      }
+
+      /* =======================================================================
+         7. HUD UPDATES, PICKING & EVENTS
+         ======================================================================= */
+      function renderFeed() {
+        const list = document.getElementById('feed-list');
+        if (!state.feed.length) {
+          list.innerHTML = '<div class="feed-empty">No suspicious vibrations recorded yet — monitoring is active.</div>';
+          return;
+        }
+        list.innerHTML = state.feed.map(it => {
+          const m = META[it.status] || META.normal;
+          return `<div class="feed-item" data-jump="${it.id}">
+            <span class="mono" style="color:var(--text-muted)">${it.ts}</span>
+            <strong class="mono">${it.id}</strong>
+            <span style="color:${m.hex};font-weight:700">${it.customText || m.short}</span>
+            <span class="mono">${it.conf ? Math.round(it.conf * 100) + '%' : 'OK'}</span>
+          </div>`;
+        }).join('');
+        list.querySelectorAll('.feed-item').forEach(el => {
+          el.addEventListener('click', () => {
+            const t = trees.find(tr => tr.id === el.dataset.jump);
+            if (t) selectNodeSafely(t);
+          });
+        });
+      }
+
+      function updateHUD() {
+        const threats = trees.filter(t => t.status !== 'normal');
+        const hwNode = trees.find(t => t.hw);
+        const hwText = hwNode ? String(hwNode.connection_text || '') : '';
+        const hasHwErr = Boolean(hwNode && !hwNode.connected && (hwText.includes('ERR:') || hwText.includes('Garbled')));
+
+        // Update topbar status pill + connection badge + popover
+        const infoBtnSpan = document.querySelector('#info-btn span:nth-child(2)');
+        const infoDot = document.querySelector('#info-btn .status-dot');
+        if (infoBtnSpan) {
+          if (!state.apiReachable) {
+            infoBtnSpan.textContent = 'API OFFLINE';
+            if (infoDot) infoDot.style.color = 'var(--axe)';
+          } else if (state.mode === 'DEMO') {
+            infoBtnSpan.textContent = `DEMO · ${state.sampleRate} Hz`;
+            if (infoDot) infoDot.style.color = 'var(--teal)';
+          } else if (hwNode && hwNode.connected) {
+            const isBt = /bluetooth|chandan|hc-05|hc05/i.test(hwText);
+            infoBtnSpan.textContent = `${isBt ? 'BT LIVE' : 'USB LIVE'} · ${Math.round(hwNode.achieved_hz || state.sampleRate)} Hz`;
+            if (infoDot) infoDot.style.color = 'var(--safe)';
+          } else if (hasHwErr) {
+            infoBtnSpan.textContent = 'SENSOR ERR';
+            if (infoDot) infoDot.style.color = 'var(--axe)';
+          } else {
+            infoBtnSpan.textContent = 'WAITING SENSOR';
+            if (infoDot) infoDot.style.color = 'var(--sawing)';
+          }
+        }
+
+        const popRows = document.querySelectorAll('#info-popover .popover-row span:nth-child(2)');
+        if (popRows.length >= 3) {
+          popRows[0].textContent = state.mode === 'DEMO' ? 'Demo Cycle (Offline)' : 'Live Hardware + Virtual';
+          popRows[1].textContent = state.mode === 'LIVE' ? (hwText || 'Connecting...') : '10 Virtual Nodes (Demo)';
+          popRows[2].textContent = `${state.modelLoaded ? 'Random Forest' : 'Spectral Heuristic'} · ${Math.round(state.achievedHz || state.sampleRate)} Hz`;
+        }
+
+        // Update Fleet Health & Play/Pause button
+        const onlineCount = trees.filter(t => t.connected).length;
+        const hwCount = trees.filter(t => t.hw).length;
+        const fleetVal = document.querySelector('#metric-fleet .metric-val');
+        const fleetSub = document.querySelector('#metric-fleet .metric-sub');
+        if (fleetVal) {
+          fleetVal.textContent = `${onlineCount} / ${trees.length}`;
+          fleetVal.style.color = onlineCount === trees.length ? 'var(--safe)' : 'var(--sawing)';
+        }
+        if (fleetSub) {
+          fleetSub.textContent = state.mode === 'DEMO' ? `${trees.length} Demo Nodes` : `${hwCount} Live HW · ${trees.length - hwCount} SIM`;
+        }
+        document.getElementById('demo-play-btn').textContent = state.demoPlaying ? '⏸ Pause' : '▶ Play';
+
+        const gBtn = document.getElementById('global-status-btn');
+        const gTxt = document.getElementById('global-status-text');
+        const edge = document.getElementById('threat-edge');
+        gBtn.className = 'global-status'; edge.className = '';
+        if (!state.apiReachable) {
+          gBtn.classList.add('axe');
+          gTxt.textContent = 'Dashboard API Unreachable';
+        } else if (hasHwErr) {
+          gBtn.classList.add('axe');
+          gTxt.textContent = hwText;
+        } else if (threats.length > 0) {
+          const th = threats[0];
+          gBtn.classList.add(th.status); edge.classList.add(th.status);
+          gTxt.textContent = `THREAT: ${th.id} · ${META[th.status].short}`;
+        } else {
+          gTxt.textContent = `All ${trees.length} Trees Safe`;
+        }
+        const av = document.getElementById('alert-count-val');
+        av.textContent = String(threats.length);
+        av.style.color = threats.length ? META[threats[0].status].hex : 'var(--safe)';
+        document.getElementById('alert-count-sub').textContent = threats.length ? `Click → ${threats[0].id}` : 'All clear';
+
+        const isGW = state.selectedId === 'GW-01';
+        const node = isGW ? GATEWAY : (trees.find(t => t.id === state.selectedId) || trees[0]);
+        document.getElementById('insp-id').textContent = node.id;
+        document.getElementById('insp-species').textContent = isGW ? 'YIT Campus · Central Gateway' : `Plot ${node.plot} · ${node.species}`;
+        const badge = document.getElementById('insp-badge');
+        badge.textContent = isGW ? 'GATEWAY' : (node.hw ? 'LIVE · HW' : 'SIM');
+        badge.className = 'badge' + (!isGW && node.hw ? ' hw' : '');
+
+        const vb = document.getElementById('insp-verdict-box');
+        let m;
+        if (isGW) {
+          m = { label: 'Online — Active Relay', hint: 'Bench BT 57600 baud / Future IN865 LoRaWAN G.S.R. 853(E)', hex: '#14B8A6' };
+        } else if (!node.connected) {
+          const ctxt = node.connection_text || 'Waiting for serial/Bluetooth stream...';
+          m = { label: ctxt.includes('ERR:') ? 'Sensor Error' : 'Waiting for Sensor', hint: ctxt, hex: '#F59E0B' };
+        } else if (node.alert_state === 'MONITORING') {
+          m = { label: `Verifying — ${String(node.prediction || 'Vibration').toUpperCase()}`, hint: '1st suspicious window detected; confirming on next 0.5s window.', hex: META[node.status].hex };
+        } else {
+          m = META[node.status];
+        }
+        vb.className = 'verdict-box' + (!isGW && node.status !== 'normal' ? ' ' + node.status : '');
+        document.getElementById('insp-verdict-title').textContent = m.label;
+        document.getElementById('insp-verdict-hint').textContent = m.hint;
+
+        document.getElementById('mini-seismo-wrap').style.display = isGW ? 'none' : 'block';
+        document.getElementById('mini-seismo-tag').textContent = `mag_dyn · ${state.sampleRate} Hz`;
+        document.getElementById('tree-actions').style.display = isGW ? 'none' : 'block';
+        document.getElementById('gw-actions').style.display = isGW ? 'block' : 'none';
+
+        const pct = isGW ? 100 : (node.connected ? Math.round(node.conf * 100) : 0);
+        document.getElementById('insp-conf-label').textContent = isGW ? 'Gateway Link' : 'Detection Confidence';
+        document.getElementById('insp-conf-val').textContent = `${pct}%`;
+        const fill = document.getElementById('insp-conf-fill');
+        fill.style.width = `${pct}%`; fill.style.background = m.hex;
+
+        document.getElementById('insp-gps').textContent = `${node.lat.toFixed(5)}, ${node.lon.toFixed(5)}`;
+        if (isGW) {
+          document.getElementById('meta-k-1').textContent = 'Active Links'; document.getElementById('insp-tilt').textContent = `${onlineCount} / ${trees.length}`;
+          document.getElementById('meta-k-2').textContent = 'Mode';         document.getElementById('insp-rate').textContent = state.mode;
+          document.getElementById('meta-k-3').textContent = 'Polls Rx';     document.getElementById('insp-age').textContent = String(GATEWAY.packets);
+          document.getElementById('meta-k-4').textContent = 'Radar Sweep';  document.getElementById('insp-plot').textContent = GATEWAY.radarOn ? 'ACTIVE' : 'PAUSED';
+        } else {
+          document.getElementById('meta-k-1').textContent = 'Tilt Angle';   document.getElementById('insp-tilt').textContent = `${node.tilt.toFixed(1)}°`;
+          document.getElementById('meta-k-2').textContent = 'Sample Rate';  document.getElementById('insp-rate').textContent = node.connected ? `~${Math.round(node.achieved_hz || state.sampleRate)} Hz` : '0 Hz';
+          document.getElementById('meta-k-3').textContent = 'Last Packet';  document.getElementById('insp-age').textContent = node.connected ? `${Math.max(0.1, (Date.now() - node.updatedAt) / 1000).toFixed(1)}s ago` : 'Offline';
+          document.getElementById('meta-k-4').textContent = 'Plot Zone';    document.getElementById('insp-plot').textContent = `Plot ${node.plot}`;
+          document.getElementById('ack-btn').disabled = node.status === 'normal' && node.alert_state === 'SAFE';
+        }
+      }
+
+      /* Pointer Controls */
+      let drag = false, moved = false, lx = 0, ly = 0;
+      function hit(x, y) {
+        let best = null, bd = Infinity;
+        for (const t of trees) { const d = Math.hypot(x - t.screenX, y - t.screenY); if (d < t.screenR && d < bd) { best = t; bd = d; } }
+        if (!best && GATEWAY.screenX && Math.hypot(x - GATEWAY.screenX, y - GATEWAY.screenY) < GATEWAY.screenR) best = GATEWAY;
+        return best;
+      }
+      canvas.addEventListener('pointerdown', e => { drag = true; moved = false; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener('pointermove', e => {
+        if (drag) {
+          const dx = e.clientX - lx, dy = e.clientY - ly;
+          if (Math.hypot(dx, dy) > 2) moved = true;
+          cam.tYaw -= dx * 0.0065; cam.tPitch = Math.max(0.16, Math.min(1.42, cam.tPitch + dy * 0.0055));
+          lx = e.clientX; ly = e.clientY; cam.autoOrbit = false;
+          document.getElementById('cam-orbit').classList.remove('active');
+        }
+        const h = hit(e.clientX, e.clientY), tip = document.getElementById('hover-tooltip');
+        if (h && !drag) {
+          state.hoveredId = h.id;
+          tip.textContent = h.type === 'gateway' ? 'GW-01 · Solar Gateway' : `${h.id} · ${h.species} · ${META[h.status].short}`;
+          tip.style.left = `${e.clientX}px`; tip.style.top = `${e.clientY}px`; tip.classList.add('show');
+          canvas.style.cursor = 'pointer';
+        } else { state.hoveredId = null; tip.classList.remove('show'); canvas.style.cursor = drag ? 'grabbing' : 'grab'; }
+      });
+      canvas.addEventListener('pointerup', e => {
+        if (!drag) return; drag = false;
+        if (!moved) {
+          const h = hit(e.clientX, e.clientY);
+          if (h) selectNodeSafely(h);
+        }
+      });
+      canvas.addEventListener('wheel', e => { e.preventDefault(); cam.tDist = Math.max(14, Math.min(82, cam.tDist + e.deltaY * 0.032)); }, { passive: false });
+
+      /* Backend API Action Helpers & Polling */
+      let pollInFlight = false;
+      let pollController = null;
+      let t1InFlight = false;
+      let t1Controller = null;
+
+      function postJson(url, body) {
+        return fetch(url, {
+          method: 'POST',
+          headers: body ? { 'Content-Type': 'application/json' } : undefined,
+          body: body ? JSON.stringify(body) : undefined
+        })
+          .then(r => r.json().catch(() => ({})))
+          .then(() => fetchStatusOnce())
+          .catch(() => {});
+      }
+
+      function postCycle(action, focusActive) {
+        return fetch('/api/demo/cycle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action })
+        })
+          .then(r => r.json().catch(() => ({})))
+          .then(res => {
+            if (!state.pinTree1Locked && focusActive && res && res.demo_cycle && res.demo_cycle.active_tree_id) {
+              state.selectedId = res.demo_cycle.active_tree_id;
+              const t = trees.find(tr => tr.id === state.selectedId);
+              if (t) focusNode(t);
+            }
+            return fetchStatusOnce();
           })
-          .then(function (data) {
-            updateDashboard(data);
+          .catch(() => {});
+      }
+
+      function postAcknowledge(treeId) {
+        return postJson(`/api/trees/${encodeURIComponent(treeId)}/acknowledge`);
+      }
+
+      function postCalibrate(treeId) {
+        return postJson(`/api/calibrate?tree_id=${encodeURIComponent(treeId)}`);
+      }
+
+      function fetchStatusOnce() {
+        if (pollInFlight) return Promise.resolve();
+        pollInFlight = true;
+        if (pollController && typeof pollController.abort === 'function') pollController.abort();
+        pollController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = state.selectedId === 'GW-01' ? 'TREE-001' : state.selectedId;
+        const timer = setTimeout(() => { if (pollController) pollController.abort(); }, 4000);
+        return fetch(`/api/status?tree_id=${encodeURIComponent(tid)}`, {
+          cache: 'no-store',
+          signal: pollController ? pollController.signal : undefined
+        })
+          .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(data => syncBackendState(data))
+          .catch(err => {
+            if (err && err.name === 'AbortError') return;
+            state.apiReachable = false;
+            renderTree1LiveStrip();
+            updateHUD();
           })
-          .catch(function () {
-            el.connDot.classList.remove("online");
-            el.connText.textContent = "Dashboard API unreachable";
-          })
-          .finally(function () {
-            setTimeout(pollStatus, 250);
+          .finally(() => {
+            clearTimeout(timer);
+            pollInFlight = false;
           });
       }
 
-      pollStatus();
+      function fetchTree1Once() {
+        // Reuse single fetchStatusOnce() response when inspecting TREE-001 or GW-01 (no double-polling!)
+        if (state.selectedId === 'TREE-001' || state.selectedId === 'GW-01') return Promise.resolve();
+        if (t1InFlight) return Promise.resolve();
+        t1InFlight = true;
+        if (t1Controller && typeof t1Controller.abort === 'function') t1Controller.abort();
+        t1Controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = setTimeout(() => { if (t1Controller) t1Controller.abort(); }, 4000);
+        return fetch('/api/status?tree_id=TREE-001', {
+          cache: 'no-store',
+          signal: t1Controller ? t1Controller.signal : undefined
+        })
+          .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(data => updateTree1LiveState(data))
+          .catch(() => {})
+          .finally(() => {
+            clearTimeout(timer);
+            t1InFlight = false;
+          });
+      }
+
+      function startPolling() {
+        Promise.all([fetchStatusOnce(), fetchTree1Once()]).finally(() => {
+          setTimeout(startPolling, 250);
+        });
+      }
+
+      /* UI Event Listeners */
+      const setTheme = th => { state.theme = th; document.documentElement.setAttribute('data-theme', th); localStorage.setItem('cr_theme', th); };
+      setTheme(state.theme);
+      document.getElementById('theme-btn').addEventListener('click', () => setTheme(state.theme === 'dark' ? 'light' : 'dark'));
+      document.getElementById('motion-btn').classList.toggle('active', state.reducedMotion);
+      document.getElementById('motion-btn').addEventListener('click', e => { state.reducedMotion = !state.reducedMotion; e.currentTarget.classList.toggle('active', state.reducedMotion); });
+      document.getElementById('labels-btn').addEventListener('click', e => { state.showAllLabels = !state.showAllLabels; e.currentTarget.classList.toggle('active', state.showAllLabels); });
+      document.getElementById('sound-btn').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        if (state.soundOn) {
+          ensureAudioReady(() => {
+            const activeAlertNode = trees.find(t => t.alert_state === 'ALERT' || t.alert_state === 'TAMPER');
+            if (activeAlertNode) startAlertAlarm(activeAlertNode.status);
+            else playConfirmBlip();
+          });
+        } else {
+          stopAlertAlarm();
+        }
+        document.getElementById('sound-btn').classList.toggle('active', state.soundOn);
+        document.getElementById('sound-icon').innerHTML = state.soundOn
+          ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>'
+          : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+      });
+      document.getElementById('info-btn').addEventListener('click', () => document.getElementById('info-popover').classList.toggle('open'));
+      document.getElementById('info-close').addEventListener('click', () => document.getElementById('info-popover').classList.remove('open'));
+      document.getElementById('global-status-btn').addEventListener('click', () => {
+        const th = trees.find(t => t.status !== 'normal'); if (th) selectNodeSafely(th); else applyPreset('overview');
+      });
+      document.getElementById('metric-alerts').addEventListener('click', () => {
+        const th = trees.find(t => t.status !== 'normal'); if (th) selectNodeSafely(th);
+      });
+      document.getElementById('lt-focus-btn').addEventListener('click', focusTree1);
+      document.getElementById('lt-lock-btn').addEventListener('click', () => {
+        state.pinTree1Locked = !state.pinTree1Locked;
+        if (state.pinTree1Locked && state.selectedId !== 'TREE-001') {
+          focusTree1();
+        }
+        renderTree1LiveStrip();
+      });
+      document.getElementById('metric-fleet').addEventListener('click', () => { state.filter = 'all'; applyPreset('overview'); });
+      document.querySelectorAll('.filter-chip').forEach(b => b.addEventListener('click', () => {
+        state.filter = b.dataset.filter;
+        document.querySelectorAll('.filter-chip').forEach(c => c.classList.toggle('active', c === b));
+      }));
+      document.getElementById('cam-follow-chk').addEventListener('change', e => (state.camFollow = e.target.checked));
+      document.getElementById('demo-play-btn').addEventListener('click', () => {
+        postCycle(state.demoPlaying ? 'pause' : 'resume', false);
+      });
+      document.getElementById('demo-next-btn').addEventListener('click', () => postCycle('next', true));
+      document.getElementById('copy-gps-btn').addEventListener('click', () => {
+        const ta = document.createElement('textarea'); ta.value = document.getElementById('insp-gps').textContent;
+        document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
+        const btn = document.getElementById('copy-gps-btn'); btn.textContent = 'Copied!'; setTimeout(() => (btn.textContent = 'Copy'), 1200);
+      });
+      document.getElementById('ack-btn').addEventListener('click', () => {
+        if (state.selectedId === 'GW-01') return;
+        stopAlertAlarm();
+        logFeed(state.selectedId, 'normal', 1.0, 'Acknowledged');
+        postAcknowledge(state.selectedId);
+      });
+      document.getElementById('calibrate-btn').addEventListener('click', () => {
+        if (state.selectedId === 'GW-01') return;
+        logFeed(state.selectedId, 'normal', 1.0, 'Tilt Calibrated');
+        postCalibrate(state.selectedId);
+      });
+      document.getElementById('gw-radar-btn').addEventListener('click', e => {
+        GATEWAY.radarOn = !GATEWAY.radarOn; e.currentTarget.textContent = `Radar Sweep: ${GATEWAY.radarOn ? 'ON' : 'OFF'}`; updateHUD();
+      });
+      document.getElementById('gw-clear-btn').addEventListener('click', clearAll);
+      document.getElementById('insp-close-btn').addEventListener('click', () => { document.getElementById('inspector-panel').classList.add('collapsed'); document.getElementById('inspector-toggle-btn').style.display = 'inline-flex'; });
+      document.getElementById('inspector-toggle-btn').addEventListener('click', () => { document.getElementById('inspector-panel').classList.remove('collapsed'); if (window.innerWidth > 860) document.getElementById('inspector-toggle-btn').style.display = 'none'; });
+      document.getElementById('cam-zoom-in').addEventListener('click', () => (cam.tDist = Math.max(14, cam.tDist - 6)));
+      document.getElementById('cam-zoom-out').addEventListener('click', () => (cam.tDist = Math.min(82, cam.tDist + 6)));
+      document.getElementById('cam-overview').addEventListener('click', () => applyPreset('overview'));
+      document.getElementById('cam-low').addEventListener('click', () => applyPreset('low'));
+      document.getElementById('cam-top').addEventListener('click', () => applyPreset('top'));
+      document.getElementById('cam-reset').addEventListener('click', () => applyPreset('overview'));
+      document.getElementById('cam-orbit').addEventListener('click', e => { cam.autoOrbit = !cam.autoOrbit; e.currentTarget.classList.toggle('active', cam.autoOrbit); });
+      document.getElementById('drawer-toggle').addEventListener('click', () => {
+        const open = document.getElementById('drawer').classList.toggle('open');
+        document.getElementById('drawer-hint').textContent = open ? 'D · Collapse' : 'D · Expand';
+      });
+      document.getElementById('feed-clear-btn').addEventListener('click', () => { state.feed = []; renderFeed(); });
+
+      window.addEventListener('keydown', e => {
+        if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(e.target.tagName)) return;
+        const k = e.key.toLowerCase();
+        if (k === ' ') { e.preventDefault(); document.getElementById('demo-play-btn').click(); }
+        else if (k === '1') focusTree1();
+        else if (k === 'n') postCycle('next', true);
+        else if (k === 'o') document.getElementById('cam-orbit').click();
+        else if (k === 't') document.getElementById('theme-btn').click();
+        else if (k === 'r') applyPreset('overview');
+        else if (k === 'd') document.getElementById('drawer-toggle').click();
+      });
+
+      window.onload = function () {
+        fetch('/api/trees', { cache: 'no-store' })
+          .then(r => (r.ok ? r.json() : null))
+          .then(payload => {
+            if (payload && payload.trees && payload.gateway) {
+              applyFleetGeometryFromApi(payload.gateway, payload.trees);
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            startPolling();
+            lastNow = performance.now();
+            requestAnimationFrame(frame);
+          });
+      };
     })();
   </script>
 </body>
